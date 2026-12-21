@@ -307,6 +307,8 @@ const $ = s => document.querySelector(s);
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const state = { vista: 'Mes', mes: hoy().slice(0,7), anio: +hoy().slice(0,4), cache: {} };
+// Al recargar se vuelve a la pestaña en la que se estaba.
+try { const v = localStorage.getItem('gastos_vista'); if (['Mes','Fijos','Ahorro','Hist'].includes(v)) state.vista = v; } catch {}
 const eur = v => (Math.round(Number(v||0)*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
 const eur0 = v => Math.round(Number(v||0)).toLocaleString('es-ES');
 // Importe escrito a mano: admite 12,5 · 12.5 · 1.234,56 y sumas (10+4+11,5). null = vacío, undefined = no se entiende.
@@ -462,7 +464,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('dblclick', e => { if (e.target.matches?.(CANTIDAD) && e.target.value) negritaCelda(e.target); });
 
 /* ---------- navegación ---------- */
-document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { state.vista = b.dataset.v; render(); });
+document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { state.vista = b.dataset.v; try { localStorage.setItem('gastos_vista', state.vista); } catch {} render(); });
 $('#prevA').onclick = () => { state.anio--; render(); };
 $('#nextA').onclick = () => { state.anio++; render(); };
 function render(){

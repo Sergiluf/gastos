@@ -106,7 +106,6 @@
   .fsec .fr,.fsec .fr input,.fsec .fr>:first-child{background:var(--t)}
   .fsec .fr{border-bottom-color:#fff}
   .fsec .fr>*+*{border-left-color:#fff}
-  .fsec .fr>:first-child{border-left:5px solid var(--c)}
   .fsec .fr input:focus{background:#fff}
   .fsec .fr:last-child{border-bottom:0}
   .fsec .fr.sub,.fsec .fr.sub>:first-child{background:var(--tt);font-weight:700}
@@ -114,8 +113,8 @@
   .fsec .fr.sub>*{line-height:calc(var(--rh) - 2px)}
   .fr.meses-f{border:1px solid #334155;border-radius:10px;background:#334155;color:#fff}
   .fr.meses-f>*{line-height:calc(var(--rh) - 2px);border-left-color:#475569}
+  .fr.meses-f>:first-child,.fr.suma>:first-child{border-radius:8px 0 0 8px}
   .fr.meses-f>:first-child{background:#334155}
-  .mas{border:0;background:var(--c);color:#fff;border-radius:5px;margin-left:6px;padding:0 6px;font:inherit;line-height:calc(var(--rh) - 6px);cursor:pointer;text-transform:none}
   .fr .ft{font-weight:700}
   .fh .fr>*:nth-child(14){margin-left:8px;border-left:0;box-shadow:-8px 0 0 var(--panel)}
   .fr.suma{margin-top:6px;border:2px solid #334155;background:var(--band);font-weight:700;border-radius:10px}
@@ -601,7 +600,7 @@ function filaFija(c, vals, fija){
 const SECCIONES = [
   { id:'alquiler', base:[] },
   { id:'recibos', t:'Total recibos', base:RECIBOS },
-  { id:'otros', t:'Total gastos', base:['GASOIL'], mas:true },
+  { id:'otros', t:'Total gastos', base:['GASOIL'] },
   { id:'comida', base:['COMIDA'] },
 ];
 const seccionDe = c => ({ ALQUILER:'alquiler', COMIDA:'comida', RECIBOS:'recibos', GASTOS:'otros' })[grupoDe(c.toUpperCase())];
@@ -621,7 +620,7 @@ function panelFijos(y){
     if (!filas.length) return '';
     n += filas.length + (sec.t ? 1 : 0);
     return `<div class="fsec sec-${sec.id}">${filas.map(c => filaFija(c, val[c], sec.base.includes(c.toUpperCase()))).join('')}${
-      sec.t ? `<div class="fr sub"><span>${sec.t}${sec.mas ? '<button type="button" class="mas" title="Añadir concepto">+</button>' : ''}</span>${celdasSuma()}</div>` : ''}</div>`;
+      sec.t ? `<div class="fr sub"><span>${sec.t}</span>${celdasSuma()}</div>` : ''}</div>`;
   }).join('');
   return `<section class="fh" data-y="${y}" style="--n:${n}">
     <div class="fr meses-f"><span></span>${INI.map(i => `<span>${i}</span>`).join('')}<span>TOTAL</span><span>MEDIA</span></div>
@@ -671,16 +670,6 @@ async function renderFijos(){
   L.addEventListener('change', e => {
     const t = e.target, row = t.closest('.fila-f');
     encolar(row, () => t.classList.contains('nom') ? guardarConcepto(row, panel) : guardarCelda(t, row, panel));
-  });
-  panel.querySelector('.mas')?.addEventListener('click', e => {
-    const sub = e.target.closest('.sub');
-    let fila = sub.parentElement.querySelector('.fila-f[data-c=""]');
-    if (!fila){
-      sub.insertAdjacentHTML('beforebegin', filaFija(''));
-      fila = sub.previousElementSibling;
-      panel.style.setProperty('--n', +panel.style.getPropertyValue('--n') + 1);
-    }
-    campo(fila,'nom').focus();
   });
   L.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;

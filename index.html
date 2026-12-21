@@ -79,19 +79,20 @@
   .anual .tot3{border-radius:0}
   /* Fijos: un año, por secciones (concepto × mes) */
   .lienzo.lf{scroll-snap-type:none}
-  .anios{width:max(100%,900px);max-width:1180px;margin:0 auto;padding:18px 0 32px}
-  .fbar{position:sticky;left:0;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:14px}
+  .anios{width:max(100%,900px);max-width:1180px;margin:0 auto;padding:10px 0 8px}
+  .fbar{position:sticky;left:0;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:8px}
   .fsel{display:flex;gap:2px;padding:3px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow-x:auto;max-width:100%}
   .fsel button{border:0;background:none;border-radius:9px;padding:6px 16px;font:inherit;font-weight:600;font-size:14px;color:#475569;cursor:pointer}
   .fsel button.on{background:var(--acc);color:#fff}
   .fkpis{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
-  .kpi{border:1px solid var(--line);border-left:4px solid var(--c,#334155);border-radius:10px;padding:5px 14px 5px 10px;background:var(--panel);line-height:1.25}
+  .kpi{border:1px solid var(--line);border-left:4px solid var(--c,#334155);border-radius:10px;padding:3px 12px 3px 9px;background:var(--panel);line-height:1.25}
   .kpi small{display:block;font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.03em}
   .kpi b{font-size:17px;font-variant-numeric:tabular-nums}
-  .fh{--mut:#18202f;color:#18202f;font-weight:500;--rh:26px;font-size:13px;font-variant-numeric:tabular-nums}
-  .fsec{margin-top:12px;border:1px solid #cbd5e1;border-radius:10px;overflow:clip;background:var(--panel)}
-  .sec-recibos{--c:#2563eb;--t:#e8f0fe} .sec-gasoil{--c:#d97706;--t:#fdf1de} .sec-otros{--c:#7c3aed;--t:#f1eafd} .sec-comida{--c:#059669;--t:#e3f6ee} .sec-alquiler{--c:#be123c;--t:#fde8ec}
-  .fr{display:grid;grid-template-columns:minmax(112px,1.6fr) repeat(12,minmax(52px,1fr)) 68px 58px;height:var(--rh);border-bottom:1px solid var(--line);white-space:nowrap}
+  .fh{--mut:#18202f;color:#18202f;font-weight:500;--rh:clamp(13px,calc((100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),26px);font-size:min(13px,calc(var(--rh) - 4px));font-variant-numeric:tabular-nums}
+  .fsec{margin-top:6px;border:1px solid #cbd5e1;border-radius:10px;overflow:clip;background:var(--panel)}
+  .sec-recibos{--c:#2563eb;--t:#e8f0fe;--tt:#cfdefc} .sec-otros{--c:#7c3aed;--t:#f1eafd;--tt:#e0d2fb} .sec-comida{--c:#059669;--t:#e3f6ee;--tt:#c5ecda} .sec-alquiler{--c:#be123c;--t:#fde8ec;--tt:#fbcfd8}
+  .fr{display:grid;grid-template-columns:minmax(148px,1.6fr) repeat(12,minmax(52px,1fr)) 68px 58px;height:var(--rh);border-bottom:1px solid var(--line);white-space:nowrap}
+  @media (max-width:900px){.fkpis{flex-wrap:nowrap;overflow-x:auto;margin-left:0;max-width:100%}.kpi{white-space:nowrap}.fh{--rh:clamp(13px,calc((100dvh - 230px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),26px)}}
   .fr>*{min-width:0;height:100%;line-height:var(--rh);padding:0 4px;text-align:right;overflow:hidden}
   .fr>*+*{border-left:1px solid var(--line)}
   .fr>:first-child{text-align:left;padding-left:10px;position:sticky;left:0;z-index:1;background:var(--panel);text-transform:uppercase}
@@ -102,19 +103,23 @@
   .fr.meses-f{background:var(--panel2);font-size:12px;font-weight:600}
   .fr.meses-f>*{text-align:center}
   .fr.meses-f>:first-child{background:var(--panel2);text-align:left}
-  .fr.cab{background:var(--t);border-bottom:2px solid var(--c);font-weight:700;height:30px}
-  .fr.cab>*{line-height:28px;border-left-color:transparent}
-  .fr.cab>*+*{border-left:1px solid #fff}
-  .fr.cab>:first-child{background:var(--t);color:var(--c);border-left:5px solid var(--c);letter-spacing:.04em}
-  .fr.meses-f{border:1px solid #334155;border-radius:10px;background:#334155;color:#fff;height:30px}
-  .fr.meses-f>*{line-height:28px;border-left-color:#475569}
-  .fr.meses-f>:first-child{background:#334155}
+  .fsec .fr,.fsec .fr input,.fsec .fr>:first-child{background:var(--t)}
+  .fsec .fr{border-bottom-color:#fff}
+  .fsec .fr>*+*{border-left-color:#fff}
+  .fsec .fr>:first-child{border-left:5px solid var(--c)}
+  .fsec .fr input:focus{background:#fff}
   .fsec .fr:last-child{border-bottom:0}
-  .fsec .fr:not(.cab)>:first-child{border-left:5px solid var(--t)}
+  .fsec .fr.sub,.fsec .fr.sub>:first-child{background:var(--tt);font-weight:700}
+  .fsec .fr.sub{border-top:2px solid var(--c)}
+  .fsec .fr.sub>*{line-height:calc(var(--rh) - 2px)}
+  .fr.meses-f{border:1px solid #334155;border-radius:10px;background:#334155;color:#fff}
+  .fr.meses-f>*{line-height:calc(var(--rh) - 2px);border-left-color:#475569}
+  .fr.meses-f>:first-child{background:#334155}
+  .mas{border:0;background:var(--c);color:#fff;border-radius:5px;margin-left:6px;padding:0 6px;font:inherit;line-height:calc(var(--rh) - 6px);cursor:pointer;text-transform:none}
   .fr .ft{font-weight:700}
-  .fr.suma{margin-top:12px;border:2px solid #334155;background:var(--band);font-weight:700;border-radius:10px;height:34px}
+  .fr.suma{margin-top:6px;border:2px solid #334155;background:var(--band);font-weight:700;border-radius:10px}
   .fr.suma>:first-child{background:var(--band)}
-  .fr.suma>*{line-height:30px}
+  .fr.suma>*{line-height:calc(var(--rh) - 4px)}
   .hoja.actual h2{background:var(--acc);color:#fff}
   .fijo summary,.fijo div,.fila{display:grid;grid-template-columns:var(--cols);align-items:center;height:var(--rh);border-bottom:1px solid var(--line)}
   .hoja .n{text-align:right}
@@ -593,13 +598,12 @@ function filaFija(c, vals, fija){
 }
 // Secciones de la tabla. Recibos, gasoil y comida salen siempre; el resto es lo que haya en el año.
 const SECCIONES = [
-  { id:'alquiler', t:'Alquiler', base:[] },
-  { id:'recibos', t:'Recibos', base:RECIBOS },
-  { id:'gasoil', t:'Gasoil', base:['GASOIL'] },
-  { id:'otros', t:'Otros gastos', base:[] },
-  { id:'comida', t:'Comida', base:['COMIDA'] },
+  { id:'alquiler', base:[] },
+  { id:'recibos', t:'Total recibos', base:RECIBOS },
+  { id:'otros', t:'Total gastos', base:['GASOIL'], mas:true },
+  { id:'comida', base:['COMIDA'] },
 ];
-const seccionDe = c => { const n = c.toUpperCase(); return n === 'GASOIL' ? 'gasoil' : ({ ALQUILER:'alquiler', COMIDA:'comida', RECIBOS:'recibos', GASTOS:'otros' })[grupoDe(n)]; };
+const seccionDe = c => ({ ALQUILER:'alquiler', COMIDA:'comida', RECIBOS:'recibos', GASTOS:'otros' })[grupoDe(c.toUpperCase())];
 const celdasSuma = () => `${INI.map(() => '<span class="sm"></span>').join('')}<b class="st"></b><span class="sd"></span>`;
 function panelFijos(y){
   const d = state.cache[y], ord = {}, val = {};
@@ -608,15 +612,17 @@ function panelFijos(y){
   origen.forEach(x => { ord[x.concepto] = Math.min(ord[x.concepto] ?? 1e9, x.orden); });
   d.fijos.forEach(x => { (val[x.concepto] ??= [])[+x.mes.slice(5,7) - 1] = x.importe; });
   const conc = Object.keys(ord).sort((a,b) => ord[a] - ord[b] || a.localeCompare(b));
+  let n = 2;   // cabecera y total
   const secciones = SECCIONES.map(sec => {
     const hay = conc.filter(c => seccionDe(c) === sec.id);
     const base = sec.base.map(b => hay.find(c => c.toUpperCase() === b) || b);
     const filas = [...base, ...hay.filter(c => !base.includes(c))];
-    if (!filas.length && sec.id !== 'otros') return '';
-    return `<div class="fsec sec-${sec.id}"><div class="fr cab"><span>${sec.t}</span>${celdasSuma()}</div>${
-      filas.map(c => filaFija(c, val[c], sec.base.includes(c.toUpperCase()))).join('')}${sec.id === 'otros' ? filaFija('').repeat(2) : ''}</div>`;
+    if (!filas.length) return '';
+    n += filas.length + (sec.t ? 1 : 0);
+    return `<div class="fsec sec-${sec.id}">${filas.map(c => filaFija(c, val[c], sec.base.includes(c.toUpperCase()))).join('')}${
+      sec.t ? `<div class="fr sub"><span>${sec.t}${sec.mas ? '<button type="button" class="mas" title="Añadir concepto">+</button>' : ''}</span>${celdasSuma()}</div>` : ''}</div>`;
   }).join('');
-  return `<section class="fh" data-y="${y}">
+  return `<section class="fh" data-y="${y}" style="--n:${n}">
     <div class="fr meses-f"><span>Concepto</span>${INI.map(i => `<span>${i}</span>`).join('')}<span>TOTAL</span><span>MEDIA</span></div>
     ${secciones}
     <div class="fr suma"><span>Total ${y}</span>${celdasSuma()}</div>
@@ -638,11 +644,11 @@ function totalesFijos(panel){
     const t = por[row.dataset.c] || 0;
     campo(row,'ft').textContent = celda(t); campo(row,'fm').textContent = celda(t / div);
   });
-  panel.querySelectorAll('.fsec').forEach(s => pintar(s.querySelector('.cab'), sec[s.className.split('sec-')[1]]));
+  panel.querySelectorAll('.fsec .sub').forEach(f => pintar(f, sec[f.parentElement.className.split('sec-')[1]]));
   pintar(panel.querySelector('.suma'), mes);
   const kpi = (t, v, c) => `<div class="kpi" style="--c:${c}"><small>${t}</small><b>${eur(v)} €</b></div>`;
   $('#vFijos .fkpis').innerHTML = kpi('Total ' + y, sumar(mes), '#334155') + kpi('Gastos al mes', alMes(f, y), '#7c3aed')
-    + kpi('Recibos al mes', sumar(sec.recibos) / div, '#2563eb') + kpi('Gasoil año', sumar(sec.gasoil), '#d97706') + kpi('Comida año', sumar(sec.comida), '#059669');
+    + kpi('Recibos al mes', sumar(sec.recibos) / div, '#2563eb') + kpi('Gasoil año', sumar(f.filter(x => x.concepto.toUpperCase() === 'GASOIL').map(x => Number(x.importe))), '#d97706') + kpi('Comida año', sumar(sec.comida), '#059669');
 }
 async function renderFijos(){
   const caja = $('#vFijos'), act = +hoy().slice(0,4);
@@ -664,6 +670,16 @@ async function renderFijos(){
   L.addEventListener('change', e => {
     const t = e.target, row = t.closest('.fila-f');
     encolar(row, () => t.classList.contains('nom') ? guardarConcepto(row, panel) : guardarCelda(t, row, panel));
+  });
+  panel.querySelector('.mas')?.addEventListener('click', e => {
+    const sub = e.target.closest('.sub');
+    let fila = sub.parentElement.querySelector('.fila-f[data-c=""]');
+    if (!fila){
+      sub.insertAdjacentHTML('beforebegin', filaFija(''));
+      fila = sub.previousElementSibling;
+      panel.style.setProperty('--n', +panel.style.getPropertyValue('--n') + 1);
+    }
+    campo(fila,'nom').focus();
   });
   L.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
@@ -717,6 +733,7 @@ async function guardarConcepto(row, panel){
     const { error } = await enAnio(sb.from('gastos_fijos').delete().eq('concepto', antes));
     if (error) throw error;
     d.fijos = d.fijos.filter(f => f.concepto !== antes); row.remove();
+    panel.style.setProperty('--n', +panel.style.getPropertyValue('--n') - 1);
   } else if (antes){
     const { error } = await enAnio(sb.from('gastos_fijos').update({ concepto: nombre }).eq('concepto', antes));
     if (error) throw error;

@@ -251,6 +251,7 @@
   .ar[data-d]:not(:last-child)>:last-child{border-bottom-color:#fff}
   .al input:first-child{background:#cfdefc;text-align:left;padding-left:10px;text-transform:uppercase}
   @media (max-width:900px){.ah{display:block;height:auto}.at .ar[data-d]{flex:none;height:22px}.ah>div+div{margin-top:14px}.agraf{height:240px;flex:none}}
+  input.b,.fh .fr input.b,.ah .ar input.b,.fila input.b{font-weight:800}
 </style>
 </head>
 <body>
@@ -414,6 +415,41 @@ document.addEventListener('keydown', e => {
   t.setSelectionRange(ini, ini + nuevo.length);
 });
 
+// Negrita en una cantidad: Ctrl+B o doble clic. Se guarda con el dato.
+const conLista = (txt, k, si) => [...(txt || '').split(' ').filter(x => x && x !== k), ...(si ? [k] : [])].join(' ');
+function negritaCelda(inp){
+  const fila = inp.closest('.fila, .ar, .fila-f'); if (!fila || inp.disabled) return;
+  encolar(fila, async () => {
+    const si = !inp.classList.contains('b');
+    let q;
+    if (fila.classList.contains('fila')){
+      const d = await datosAnio(+inp.closest('.hoja').dataset.mes.slice(0,4)), m = d.mov.find(x => x.id === +fila.dataset.id);
+      if (!m) return toast('Primero guarda el gasto');
+      const negrita = conLista(m.negrita, inp.classList.contains('cant') ? 'cant' : 'ret', si);
+      q = await sb.from('gastos_mov').update({ negrita }).eq('id', m.id);
+      if (!q.error) m.negrita = negrita;
+    } else if (inp.dataset.k){
+      const x = ah.saldos[inp.dataset.f]; if (!x) return toast('Esa celda está vacía');
+      await ponerSaldo(inp.dataset.f, { negritas: conLista(x.negritas, inp.dataset.k, si) });
+    } else {
+      const panel = inp.closest('.fh'), d = await datosAnio(+panel.dataset.y), mes = mesDe(+panel.dataset.y, +inp.dataset.m);
+      const x = d.fijos.find(f => f.mes === mes && f.concepto === fila.dataset.c);
+      if (!x) return toast('Esa celda está vacía');
+      q = await sb.from('gastos_fijos').update({ negrita: si }).match({ mes, concepto: fila.dataset.c });
+      if (!q.error) x.negrita = si;
+    }
+    if (q?.error) throw q.error;
+    inp.classList.toggle('b', si);
+  });
+}
+const CANTIDAD = 'input.cant, input.ret, input.v, input[data-k]';
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'b' || !e.target.matches?.(CANTIDAD)) return;
+  e.preventDefault();
+  if (e.target.value) document.activeElement.blur(), negritaCelda(e.target), e.target.focus({ preventScroll: true });
+});
+document.addEventListener('dblclick', e => { if (e.target.matches?.(CANTIDAD) && e.target.value) negritaCelda(e.target); });
+
 /* ---------- navegación ---------- */
 document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { state.vista = b.dataset.v; render(); });
 $('#prevA').onclick = () => { state.anio--; render(); };
@@ -442,9 +478,9 @@ const campo = (f, c) => f.querySelector('.' + c);
 function filaHTML(m){
   return `<div class="fila"${m ? ` data-id="${m.id}"` : ''}>
     <input class="con" autocomplete="off" autocapitalize="characters" enterkeyhint="next" aria-label="Concepto" value="${esc(m?.concepto)}">
-    <input class="n cant" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Cantidad" value="${m ? eur(m.cantidad) : ''}">
+    <input class="n cant${m?.negrita?.includes('cant') ? ' b' : ''}" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Cantidad" value="${m ? eur(m.cantidad) : ''}">
     <input class="des" autocomplete="off" enterkeyhint="next" aria-label="Descripción" value="${esc(m?.descripcion)}">
-    <input class="n ret" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Retorno" value="${m && Number(m.recupero) ? eur(m.recupero) : ''}">
+    <input class="n ret${m?.negrita?.includes('ret') ? ' b' : ''}" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Retorno" value="${m && Number(m.recupero) ? eur(m.recupero) : ''}">
   </div>`;
 }
 function hojaHTML(mes, h, filas){
@@ -749,6 +785,7 @@ async function renderFijos(){
     anios.map(a => `<button type="button" data-a="${a}" class="${a === y ? 'on' : ''}">${a}</button>`).join('')}</div></div>${panelFijos(y)}</div></div>`;
   const L = caja.querySelector('.lienzo'), panel = L.querySelector('.fh');
   totalesFijos(panel);
+  state.cache[y].fijos.filter(f => f.negrita).forEach(f => panel.querySelector(`.fila-f[data-c="${CSS.escape(f.concepto)}"] .v[data-m="${+f.mes.slice(5,7) - 1}"]`)?.classList.add('b'));
   L.querySelector('.fsel').addEventListener('click', e => { const a = +e.target.dataset.a; if (a){ state.anioFijos = a; renderFijos(); } });
   L.addEventListener('change', e => {
     const t = e.target, row = t.closest('.fila-f');
@@ -839,7 +876,7 @@ async function renderAhorro(){
 function pintarAhorro(){
   const mes = state.mesAhorro ||= hoy().slice(0,7), [y, m] = mes.split('-').map(Number);
   const dias = new Date(y, m, 0).getDate(), py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1, pdias = new Date(py, pm, 0).getDate();
-  const celdas = (fecha, hay) => ['dinero','prepago'].map(k => `<input data-f="${fecha}" data-k="${k}" inputmode="decimal" autocomplete="off" aria-label="${k} ${fecha}" value="${num0(ah.saldos[fecha]?.[k])}"${hay ? '' : ' disabled'}>`);
+  const celdas = (fecha, hay) => ['dinero','prepago'].map(k => `<input class="${ah.saldos[fecha]?.negritas?.includes(k) ? 'b' : ''}" data-f="${fecha}" data-k="${k}" inputmode="decimal" autocomplete="off" aria-label="${k} ${fecha}" value="${num0(ah.saldos[fecha]?.[k])}"${hay ? '' : ' disabled'}>`);
   let filas = '';
   for (let d = 1; d <= dias; d++){
     const [a, b] = celdas(iso(y, m, d), true), [c, e] = celdas(iso(py, pm, Math.min(d, pdias)), false)   // mes anterior: solo lectura;

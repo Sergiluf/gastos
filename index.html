@@ -236,11 +236,12 @@
   .agraf{flex:1;min-height:150px;border:1px solid #475569;border-radius:8px;overflow:hidden;position:relative}
   .agraf svg{position:absolute;inset:0;display:block}
   .agraf p{text-align:center;color:#64748b;margin-top:40px}
-  .as{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid #475569;border-radius:8px;overflow:hidden;text-align:center}
+  .as{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #475569;border-radius:8px;overflow:hidden;text-align:center}
   .as span{line-height:22px;border-right:1px solid #475569}
   .as b,.as input{height:30px;line-height:30px;font-size:16px;font-weight:700;background:#e8f0fe}
   .as b.tot{background:#cbd8f5}
-  .als{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .al section{display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,auto);column-gap:1px;background:#475569}
+  .al section>div{background:#fff}
   .al{border:1px solid #475569;border-radius:8px;overflow:hidden}
   .al h4{margin:0;line-height:22px;text-align:center}
   .al div{display:grid;grid-template-columns:minmax(0,1fr) 84px;height:var(--rh);border-bottom:1px solid #fff}
@@ -820,7 +821,7 @@ async function guardarConcepto(row, panel){
 
 /* ---------- AHORRO ---------- */
 // Como su Excel: cada día, (dinero + prepago) de este mes menos (dinero + prepago) del mismo día del mes anterior.
-const APARTADOS = { prepago: 11, random: 4 };   // filas de cada lista
+const APARTADOS = { prepago: 12 };   // casillas de la lista, en dos columnas
 const iso = (y, m, d) => `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 const num0 = v => v == null || v === '' ? '' : String(Math.round(Number(v) * 100) / 100).replace('.',',');
 let ah = null;   // { saldos: {fecha: {dinero, prepago}}, ap: {lista: []} }
@@ -842,18 +843,18 @@ function pintarAhorro(){
     const [a, b] = celdas(iso(y, m, d), true), [c, e] = celdas(iso(py, pm, Math.min(d, pdias)), d <= pdias);
     filas += `<div class="ar${iso(y,m,d) === hoy() ? ' hoy' : ''}" data-d="${d}"><span>${d}</span>${a}<span>+</span>${b}<span>−</span>${c}<span>+</span>${e}<span></span><b></b></div>`;
   }
-  const lista = (id, titulo) => `<div class="al"><h4>${titulo}</h4>${Array.from({length: APARTADOS[id]}, (_, i) => {
+  const lista = (id, titulo) => `<div class="al"><h4>${titulo}</h4><section>${Array.from({length: APARTADOS[id]}, (_, i) => {
     const x = ah.ap.find(a => a.lista === id && a.orden === i);
     return `<div data-l="${id}" data-o="${i}"><input class="ac" autocomplete="off" aria-label="Concepto" value="${esc(x?.concepto || '')}"><input class="ai" inputmode="decimal" autocomplete="off" aria-label="Importe" value="${x && Number(x.importe) ? num0(x.importe) : x?.concepto ? '0' : ''}"></div>`;
-  }).join('')}</div>`;
+  }).join('')}</section></div>`;
   const nom = ah.ap.find(a => a.lista === 'nomina');
   $('#vAhorro').innerHTML = `<div class="ah">
     <div><div class="at"><div class="ar cab"><span></span><b>Dinero</b><span></span><b>Prepago</b><span></span><b>Dinero</b><span></span><b>Prepago</b><span></span><b>Total</b></div>${filas}</div>
-      <div class="as"><span>Banco</span><span>Nómina</span><span>Prepago</span><span>Random</span><span>Total</span>
-        <b class="sBanco"></b><input class="sNom" inputmode="decimal" autocomplete="off" aria-label="Nómina" value="${nom && Number(nom.importe) ? num0(nom.importe) : ''}"><b class="sPre"></b><b class="sRan"></b><b class="sTot tot"></b></div></div>
+      <div class="as"><span>Banco</span><span>Nómina</span><span>Prepago</span><span>Total</span>
+        <b class="sBanco"></b><input class="sNom" inputmode="decimal" autocomplete="off" aria-label="Nómina" value="${nom && Number(nom.importe) ? num0(nom.importe) : ''}"><b class="sPre"></b><b class="sTot tot"></b></div></div>
     <div><div class="anav"><button type="button" data-paso="-1" title="Mes anterior">‹</button><b>${MESES[m-1]} ${y}</b><button type="button" data-paso="1" title="Mes siguiente">›</button></div>
       <div class="agraf"></div>
-      <div class="als">${lista('prepago','Prepago')}${lista('random','Random')}</div>
+      <div class="als">${lista('prepago','Prepago')}</div>
     </div></div>`;
   const A = $('#vAhorro .ah');
   A.querySelector('.anav').onclick = e => { const p = +e.target.dataset.paso; if (!p) return; const f = new Date(y, m - 1 + p, 1); state.mesAhorro = iso(f.getFullYear(), f.getMonth() + 1, 1).slice(0,7); pintarAhorro(); };
@@ -912,16 +913,16 @@ const sumaLista = id => ah.ap.filter(a => a.lista === id).reduce((t,a) => t + Nu
 function totalesAhorro(){
   const pts = [];
   document.querySelectorAll('#vAhorro .ar[data-d]').forEach(row => {
-    const i = row.querySelectorAll('input'), a = ah.saldos[i[0].dataset.f], b = i[2].disabled ? null : ah.saldos[i[2].dataset.f];
+    const i = row.querySelectorAll('input'), a = ah.saldos[i[0].dataset.f], b = ah.saldos[i[2].dataset.f];   // si el mes anterior es más corto, repite su último día
     const v = a && b ? Number(a.dinero) + Number(a.prepago) - Number(b.dinero) - Number(b.prepago) : null;
     row.querySelector('b').textContent = v == null ? '' : num0(v);
     if (v != null) pts.push({ d: +row.dataset.d, v });
   });
   const ult = Object.keys(ah.saldos).sort().pop();
   const banco = ult ? Number(ah.saldos[ult].dinero) : 0, nom = Number(ah.ap.find(a => a.lista === 'nomina')?.importe || 0);
-  const pre = sumaLista('prepago'), ran = sumaLista('random');
+  const pre = sumaLista('prepago');
   $('#vAhorro .sBanco').textContent = num0(banco); $('#vAhorro .sPre').textContent = num0(pre);
-  $('#vAhorro .sRan').textContent = num0(ran); $('#vAhorro .sTot').textContent = num0(banco + nom + pre + ran);
+  $('#vAhorro .sTot').textContent = num0(banco + nom + pre);
   graficaDias(pts, document.querySelectorAll('#vAhorro .ar[data-d]').length);
 }
 function graficaDias(pts, dias){

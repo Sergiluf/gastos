@@ -354,6 +354,21 @@ function datosMes(d, mes){
   return { fijos, movs, total: fijos.reduce((a,f) => a + f.v, 0) + movs.reduce((a,m) => a + neto(m), 0) };
 }
 
+// Ctrl+B en una nota: pone o quita la negrita a los números seleccionados (cifras Unicode en negrita).
+const NEGRITA = 0x1D7EC;
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'b' || !t.matches?.('input.des')) return;
+  e.preventDefault();
+  const ini = t.selectionStart, sel = t.value.slice(ini, t.selectionEnd);
+  if (!sel) return;
+  const nuevo = /[\u{1D7EC}-\u{1D7F5}]/u.test(sel)
+    ? sel.replace(/[\u{1D7EC}-\u{1D7F5}]/gu, c => c.codePointAt(0) - NEGRITA)
+    : sel.replace(/[0-9]/g, c => String.fromCodePoint(NEGRITA + +c));
+  document.execCommand('insertText', false, nuevo);   // cuenta como edición: se guarda al salir y admite Ctrl+Z
+  t.setSelectionRange(ini, ini + nuevo.length);
+});
+
 /* ---------- navegación ---------- */
 document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { state.vista = b.dataset.v; render(); });
 $('#prevA').onclick = () => { state.anio--; render(); };

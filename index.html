@@ -338,14 +338,17 @@ const grupoDe = c => c === 'ALQUILER' || c === 'COMIDA' ? c : RECIBOS.includes(c
 // La línea GASTOS de cada mes es el total del año (sin recibos, comida ni alquiler) repartido a partes iguales.
 // 2026 se repartió entre 10: febrero y abril fueron malos y quedaron sin gastos fijos.
 const DIVISOR = { 2026: 10 };
+const SIN_CUOTA = ['2026-02','2026-04'];   // meses sin gastos fijos
+const CUOTA_DESDE = '2026-01';             // desde aquí la línea GASTOS sale de la tabla de fijos, no del Excel
 const alMes = (fijos, anio) => fijos.filter(f => grupoDe(f.concepto.toUpperCase()) === 'GASTOS').reduce((a,f) => a + Number(f.importe), 0) / (DIVISOR[anio] || 12);
 function datosMes(d, mes){
   const excel = mes <= ULT_EXCEL, todos = d.mov.filter(m => m.fecha.startsWith(mes));
   const esGrupo = m => excel && GRUPOS.includes(m.concepto.toUpperCase());
-  const fijos = excel ? todos.filter(esGrupo).map(m => ({ g: m.concepto.toUpperCase(), c: null, v: neto(m) }))
+  const calc = mes >= CUOTA_DESDE && !!d.fijos.length;   // GASTOS calculado en vivo
+  const fijos = excel ? todos.filter(m => esGrupo(m) && !(calc && m.concepto.toUpperCase() === 'GASTOS')).map(m => ({ g: m.concepto.toUpperCase(), c: null, v: neto(m) }))
                       : d.fijos.filter(f => f.mes.startsWith(mes) && Number(f.importe) && grupoDe(f.concepto.toUpperCase()) !== 'GASTOS')
                         .map(f => ({ g: grupoDe(f.concepto.toUpperCase()), c: f.concepto, v: Number(f.importe) }));
-  const cuota = excel ? 0 : Math.round(alMes(d.fijos, +mes.slice(0,4)) * 100) / 100;
+  const cuota = !calc || SIN_CUOTA.includes(mes.slice(0,7)) ? 0 : Math.round(alMes(d.fijos, +mes.slice(0,4)) * 100) / 100;
   if (cuota) fijos.push({ g: 'GASTOS', c: null, v: cuota });
   const movs = todos.filter(m => !esGrupo(m)).sort((a,b) => a.id - b.id);
   return { fijos, movs, total: fijos.reduce((a,f) => a + f.v, 0) + movs.reduce((a,m) => a + neto(m), 0) };

@@ -221,11 +221,12 @@ async function datosAnio(y, forzar){
   const error = mv.error || ing.error || fij.error;
   if (error){ toast('Error: ' + error.message); return { mov: [], ing: {}, fijos: [], error }; }
   const ingM = {}; ing.data.forEach(r => ingM[r.mes.slice(0,7)] = Number(r.importe));
-  return state.cache[y] = { mov: mv.data, ing: ingM, fijos: fij.data };
+  return state.cache[y] = { mov: mv.data.filter(m => !(m.fecha.slice(0,7) > ULT_EXCEL && m.created_at < IMPORTADO && GRUPOS.includes(m.concepto.toUpperCase()))), ing: ingM, fijos: fij.data };
 }
 // Hasta este mes los datos vienen del Excel, que ya llevaba ALQUILER, RECIBOS, GASTOS y COMIDA
 // apuntados como un gasto más. Desde el siguiente, esos grupos salen de gastos_fijos.
-const ULT_EXCEL = '2026-09';
+const ULT_EXCEL = '2026-12';
+const IMPORTADO = '2026-12-21T18:07'; // las previsiones de RECIBOS y GASTOS importadas para 2027 no se usan: ya están en gastos_fijos
 const GRUPOS = ['ALQUILER','RECIBOS','GASTOS','COMIDA'];
 const RECIBOS = ['LUZ','AGUA','GAS','INTERNET','GYM'];
 const grupoDe = c => c === 'ALQUILER' || c === 'COMIDA' ? c : RECIBOS.includes(c) ? 'RECIBOS' : 'GASTOS';

@@ -264,12 +264,12 @@
 .fh .fr.suma{border-color:#b45309}
 .fh .fr.suma>*{background:#fde8c2}
 .fh .fr.suma>:first-child,.fh .fr.suma>:nth-child(n+14){background:#fbd48a}
-.fnotas{margin-top:11px;display:grid;grid-template-columns:minmax(148px,1.6fr) repeat(12,minmax(52px,1fr)) 82px 68px;height:calc(var(--rh) * 4)}
+.fnotas{margin-top:11px;display:grid;grid-template-columns:minmax(148px,1.6fr) repeat(12,minmax(52px,1fr)) 82px 68px;height:max(calc(var(--rh) * 4),108px)}
 .fnotas>*{box-sizing:border-box;min-width:0;border:1px solid #475569;border-width:1px 0 1px 1px;background:#fff}
 .fnotas>:first-child{border:0;background:transparent}
 .fnotas>:nth-child(2){border-radius:8px 0 0 8px}
 .fnotas>:last-child{border-right-width:1px;border-radius:0 8px 8px 0}
-.fnotas textarea{width:100%;height:100%;margin:0;resize:none;outline:none;padding:3px 5px;font:inherit;font-size:12px;line-height:1.35;color:#18202f;text-align:left}
+.fnotas textarea{width:100%;height:100%;margin:0;resize:none;outline:none;padding:3px 3px;font:inherit;font-size:11.5px;line-height:1.35;color:#18202f;text-align:left}
 .fnotas textarea:focus{background:#eaf1ff}
 
 </style>
@@ -753,7 +753,7 @@ const SECCIONES = [
 ];
 const seccionDe = c => ({ ALQUILER:'alquiler', COMIDA:'comida', RECIBOS:'recibos', GASTOS:'otros' })[grupoDe(c.toUpperCase())];
 const celdasSuma = () => `${INI.map(() => '<span class="sm"></span>').join('')}<b class="st"></b><span class="sd"></span>`;
-const NOTAS_FIJOS = 4;
+const NOTAS_FIJOS = 6;
 function panelFijos(y){
   const d = state.cache[y], ord = {}, val = {};
   // Año sin datos: se proponen los conceptos del año anterior

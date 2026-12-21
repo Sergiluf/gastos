@@ -904,11 +904,13 @@ async function guardarApartado(lista, orden, concepto, inp){
   ah.ap = [...ah.ap.filter(a => !(a.lista === lista && a.orden === orden)), fila];
   // El prepago de hoy es la suma de su lista.
   if (lista === 'prepago' && ah.saldos[hoy()]){
-    await ponerSaldo(hoy(), { prepago: sumaLista('prepago') });
+    await ponerSaldo(hoy(), { prepago: prepagoDia() });
     document.querySelectorAll(`#vAhorro input[data-f="${hoy()}"][data-k="prepago"]`).forEach(i => i.value = num0(ah.saldos[hoy()].prepago));
   }
   totalesAhorro();
 }
+// Survival no suma en la tabla diaria hasta el 1 de enero de 2027 (sí en el total de abajo).
+const prepagoDia = () => sumaLista('prepago') - (hoy() < '2027-01-01' ? ah.ap.filter(a => a.lista === 'prepago' && a.concepto.startsWith('SURVIVAL')).reduce((t,a) => t + Number(a.importe), 0) : 0);
 const sumaLista = id => ah.ap.filter(a => a.lista === id).reduce((t,a) => t + Number(a.importe), 0);
 function totalesAhorro(){
   const pts = [];

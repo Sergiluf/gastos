@@ -201,14 +201,17 @@
   .fh .fsec .fr:first-child>:nth-child(13),.fh .fr.suma>:nth-child(13),.fh .fsec .fr:first-child>:last-child,.fh .fr.suma>:last-child,.fh .fr.meses-f>:nth-child(13),.fh .fr.meses-f>:last-child{border-top-right-radius:8px}
   .fh .fsec .fr:last-child>:nth-child(13),.fh .fr.suma>:nth-child(13),.fh .fsec .fr:last-child>:last-child,.fh .fr.suma>:last-child,.fh .fr.meses-f>:nth-child(13),.fh .fr.meses-f>:last-child{border-bottom-right-radius:8px}
   /* Ahorro: tabla diaria a la izquierda, gráfica y reparto a la derecha, sin scroll vertical */
-  .ah{--rh:clamp(14px,calc((100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 102px) / 31),22px);display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:18px;max-width:1340px;margin:0 auto;
-    height:calc(100dvh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:8px 12px 6px;color:#18202f;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+  .ah{--rh:clamp(14px,calc((100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 102px) / 31),22px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;max-width:1600px;margin:0 auto;
+    height:calc(100dvh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:18px 14px;box-sizing:border-box;color:#18202f;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
   .ah>div{display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px}
   .ah>div:first-child{gap:6px}
   .ah .ar{font-size:min(13px,calc(var(--rh) - 3px))}
   .ar[data-d]:last-child>*{border-bottom:1px solid #475569}
   .ar[data-d]:last-child>:nth-child(9){border:0}
-  .anav{display:flex;align-items:center;gap:10px}
+  .at{flex:1;display:flex;flex-direction:column;min-height:0}
+  .at .ar[data-d]{flex:1 1 0;height:auto;min-height:0;grid-template-rows:minmax(0,1fr)}
+  .ah .at .ar{font-size:min(14px,calc((100dvh - 200px) / 31 - 3px))}
+  .anav{display:flex;justify-content:center;align-items:center;gap:10px}
   .anav b{min-width:150px;text-align:center;font-size:15px}
   .anav button{border:1px solid var(--line);background:var(--panel2);border-radius:8px;width:30px;height:24px;line-height:1;cursor:pointer;font:inherit;font-size:16px}
   .ar{display:grid;grid-template-columns:34px minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1fr) 12px 76px;height:var(--rh)}
@@ -244,7 +247,7 @@
   .al input{height:100%;background:#e8f0fe;border-bottom:1px solid #fff}
   .ar[data-d]:not(:last-child)>:last-child{border-bottom-color:#fff}
   .al input:first-child{background:#cfdefc;text-align:left;padding-left:10px;text-transform:uppercase}
-  @media (max-width:900px){.ah{display:block;height:auto}.ah>div+div{margin-top:14px}.agraf{height:240px;flex:none}}
+  @media (max-width:900px){.ah{display:block;height:auto}.at .ar[data-d]{flex:none;height:22px}.ah>div+div{margin-top:14px}.agraf{height:240px;flex:none}}
 </style>
 </head>
 <body>
@@ -275,9 +278,7 @@
   <nav class="tabbar">
     <button data-v="Mes" class="on"><b>📅</b>Gastos</button>
     <button data-v="Fijos"><b>🧾</b>Fijos</button>
-    <button data-v="Resumen"><b>📊</b>Resumen</button>
     <button data-v="Ahorro"><b>🐷</b>Ahorro</button>
-    <button data-v="Mas"><b>⚙️</b>Más</button>
   </nav>
 </section>
 
@@ -847,11 +848,11 @@ function pintarAhorro(){
   }).join('')}</div>`;
   const nom = ah.ap.find(a => a.lista === 'nomina');
   $('#vAhorro').innerHTML = `<div class="ah">
-    <div><div class="anav"><button type="button" data-paso="-1" title="Mes anterior">‹</button><b>${MESES[m-1]} ${y}</b><button type="button" data-paso="1" title="Mes siguiente">›</button></div>
-      <div><div class="ar cab"><span></span><b>Dinero</b><span></span><b>Prepago</b><span></span><b>Dinero</b><span></span><b>Prepago</b><span></span><b>Total</b></div>${filas}</div></div>
-    <div><div class="agraf"></div>
+    <div><div class="at"><div class="ar cab"><span></span><b>Dinero</b><span></span><b>Prepago</b><span></span><b>Dinero</b><span></span><b>Prepago</b><span></span><b>Total</b></div>${filas}</div>
       <div class="as"><span>Banco</span><span>Nómina</span><span>Prepago</span><span>Random</span><span>Total</span>
-        <b class="sBanco"></b><input class="sNom" inputmode="decimal" autocomplete="off" aria-label="Nómina" value="${nom && Number(nom.importe) ? num0(nom.importe) : ''}"><b class="sPre"></b><b class="sRan"></b><b class="sTot tot"></b></div>
+        <b class="sBanco"></b><input class="sNom" inputmode="decimal" autocomplete="off" aria-label="Nómina" value="${nom && Number(nom.importe) ? num0(nom.importe) : ''}"><b class="sPre"></b><b class="sRan"></b><b class="sTot tot"></b></div></div>
+    <div><div class="anav"><button type="button" data-paso="-1" title="Mes anterior">‹</button><b>${MESES[m-1]} ${y}</b><button type="button" data-paso="1" title="Mes siguiente">›</button></div>
+      <div class="agraf"></div>
       <div class="als">${lista('prepago','Prepago')}${lista('random','Random')}</div>
     </div></div>`;
   const A = $('#vAhorro .ah');

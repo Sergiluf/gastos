@@ -406,7 +406,7 @@ async function guardarFila(f, hoja){
     if (cantidad){ f.classList.add('err'); return toast('Vacía también la cantidad para quitar el gasto'); }
     const { error } = await sb.from('gastos_mov').delete().eq('id', id);
     if (error) throw error;
-    f._borrada = true; d.mov = d.mov.filter(m => m.id !== id); toast(`«${antes.concepto}» quitado`);
+    f._borrada = true; d.mov = d.mov.filter(m => m.id !== id); 
     if (!hoja.isConnected){ if (state.vista === 'Mes') renderMes(); return; }
     const foco = f.contains(document.activeElement) && [...f.children].indexOf(document.activeElement), sig = f.nextElementSibling;
     f.parentElement.insertAdjacentHTML('beforeend', filaHTML()); f.remove();
@@ -473,7 +473,7 @@ function eventosLienzo(L){
     window.addEventListener('mouseup', () => {
       window.removeEventListener('mousemove', mv); L.classList.remove('moviendo');
       if (movido) return;
-      if (a.el.tagName === 'INPUT'){ a.el.focus(); a.el.setSelectionRange(a.el.value.length, a.el.value.length); }
+      if (a.el.tagName === 'INPUT'){ a.el.focus(); a.el.select(); }
       else document.activeElement?.blur();
     }, { once: true });
   });

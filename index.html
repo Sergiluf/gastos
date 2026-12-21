@@ -84,15 +84,11 @@
   .fsel{display:flex;gap:2px;padding:3px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow-x:auto;max-width:100%}
   .fsel button{border:0;background:none;border-radius:9px;padding:6px 16px;font:inherit;font-weight:600;font-size:14px;color:#475569;cursor:pointer}
   .fsel button.on{background:var(--acc);color:#fff}
-  .fkpis{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
-  .kpi{border:1px solid var(--line);border-left:4px solid var(--c,#334155);border-radius:10px;padding:3px 12px 3px 9px;background:var(--panel);line-height:1.25}
-  .kpi small{display:block;font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.03em}
-  .kpi b{font-size:17px;font-variant-numeric:tabular-nums}
   .fh{--mut:#18202f;color:#18202f;font-weight:500;--rh:clamp(13px,calc((100dvh - 230px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),28px);font-size:min(13px,calc(var(--rh) - 4px));font-variant-numeric:tabular-nums}
   .fsec{margin-top:11px;border:1px solid #cbd5e1;border-radius:10px;overflow:clip;background:var(--panel)}
   .sec-recibos{--c:#2563eb;--t:#e8f0fe;--tt:#cfdefc} .sec-otros{--c:#7c3aed;--t:#f1eafd;--tt:#e0d2fb} .sec-comida{--c:#059669;--t:#e3f6ee;--tt:#c5ecda} .sec-alquiler{--c:#be123c;--t:#fde8ec;--tt:#fbcfd8}
   .fr{display:grid;grid-template-columns:minmax(148px,1.6fr) repeat(12,minmax(52px,1fr)) 82px 68px;height:var(--rh);border-bottom:1px solid var(--line);white-space:nowrap}
-  @media (max-width:900px){.fkpis{flex-wrap:nowrap;overflow-x:auto;margin-left:0;max-width:100%}.kpi{white-space:nowrap}.fh{--rh:clamp(13px,calc((100dvh - 270px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),28px)}}
+  @media (max-width:900px){.fh{--rh:clamp(13px,calc((100dvh - 270px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),28px)}}
   .fr>*{min-width:0;height:100%;line-height:var(--rh);padding:0 4px;text-align:right;overflow:hidden}
   .fr>*+*{border-left:1px solid var(--line)}
   .fr>:first-child{text-align:left;padding-left:10px;position:sticky;left:0;z-index:1;background:var(--panel);text-transform:uppercase}
@@ -673,9 +669,6 @@ function totalesFijos(panel){
   });
   panel.querySelectorAll('.fsec .sub').forEach(f => pintar(f, sec[f.parentElement.className.split('sec-')[1]]));
   pintar(panel.querySelector('.suma'), mes);
-  const kpi = (t, v, c) => `<div class="kpi" style="--c:${c}"><small>${t}</small><b>${eur(v)} €</b></div>`;
-  $('#vFijos .fkpis').innerHTML = kpi('Total ' + y, sumar(mes), '#334155') + kpi('Gastos al mes', alMes(f, y), '#7c3aed')
-    + kpi('Recibos al mes', sumar(sec.recibos) / div, '#2563eb') + kpi('Gasoil año', sumar(f.filter(x => x.concepto.toUpperCase() === 'GASOIL').map(x => Number(x.importe))), '#d97706') + kpi('Comida año', sumar(sec.comida), '#059669');
 }
 async function renderFijos(){
   const caja = $('#vFijos'), act = +hoy().slice(0,4);
@@ -690,7 +683,7 @@ async function renderFijos(){
   if (state.vista !== 'Fijos' || state.anioFijos !== y) return;
   const antes = caja.querySelector('.lienzo'), pos = antes && caja.querySelector(`.fh[data-y="${y}"]`) ? [antes.scrollLeft, antes.scrollTop] : [0, 0];
   caja.innerHTML = `<div class="lienzo lf"><div class="anios"><div class="fbar"><div class="fsel">${
-    anios.map(a => `<button type="button" data-a="${a}" class="${a === y ? 'on' : ''}">${a}</button>`).join('')}</div><div class="fkpis"></div></div>${panelFijos(y)}</div></div>`;
+    anios.map(a => `<button type="button" data-a="${a}" class="${a === y ? 'on' : ''}">${a}</button>`).join('')}</div></div>${panelFijos(y)}</div></div>`;
   const L = caja.querySelector('.lienzo'), panel = L.querySelector('.fh');
   totalesFijos(panel);
   L.querySelector('.fsel').addEventListener('click', e => { const a = +e.target.dataset.a; if (a){ state.anioFijos = a; renderFijos(); } });

@@ -774,6 +774,7 @@ function panelFijos(y){
     const hay = conc.filter(c => seccionDe(c) === sec.id);
     const base = sec.base.map(b => hay.find(c => c.toUpperCase() === b) || b);
     const filas = [...base, ...hay.filter(c => !base.includes(c))];
+    if (sec.id === 'otros') filas.push('', '');   // huecos para conceptos nuevos
     if (!filas.length) return '';
     n += filas.length + (sec.t ? 1 : 0);
     return `<div class="fsec sec-${sec.id}">${filas.map(c => filaFija(c, val[c], sec.base.includes(c.toUpperCase()))).join('')}${

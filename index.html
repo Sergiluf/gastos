@@ -1092,23 +1092,24 @@ async function renderHist(){
 }
 // A partir del último mes guardado, cada mes ya terminado suma su total final de la pestaña Ahorro
 // (el de su último día apuntado, frente al mismo día del mes anterior) y abre el siguiente.
+// El mes en curso hace lo mismo como previsión, que se pinta de otro color.
 function cerrarMeses(meses, saldos){
   const h = [...meses]; if (!h.length) return h;
   const dia = {}; for (const s of saldos) if (s.dinero != null) dia[s.fecha] = +s.dinero + +(s.prepago || 0);
   const otroMes = (m, n) => { const d = new Date(Date.UTC(+m.slice(0,4), +m.slice(5,7) - 1 + n, 1)); return d.toISOString().slice(0,7); };
   for (;;){
     const ult = h[h.length - 1], m = ult.mes.slice(0,7);
-    if (m >= hoy().slice(0,7)) return h;
+    if (m > hoy().slice(0,7) || ult.prevision) return h;
     const fin = Object.keys(dia).filter(f => f.startsWith(m)).sort().pop(); if (!fin) return h;
     const ant = otroMes(m, -1);
     const antes = Object.keys(dia).filter(f => f.startsWith(ant) && f.slice(8) <= fin.slice(8)).sort().pop(); if (!antes) return h;
-    h.push({ mes: otroMes(m, 1) + '-01', total: +ult.total + dia[fin] - dia[antes] });
+    h.push({ mes: otroMes(m, 1) + '-01', total: +ult.total + dia[fin] - dia[antes], prevision: m === hoy().slice(0,7) });   // mes sin terminar: previsión
   }
 }
 // Beneficio de cada mes: total del mes siguiente menos el suyo (como la fila de diferencias del Excel).
 function barrasHist(){
   const caja = $('#vHist .hbar'); if (!caja || hist.length < 2) return;
-  const W = caja.clientWidth, H = caja.clientHeight, L = 52, R = 30, T = 18, B = 18, n = hist.length;
+  const W = caja.clientWidth, H = caja.clientHeight, L = 52, R = 42, T = 18, B = 18, n = hist.length;
   const vals = hist.slice(1).map((h, i) => +h.total - +hist[i].total);
   const lo = Math.min(0, Math.floor(Math.min(...vals) / 500) * 500), hi = Math.max(0, Math.ceil(Math.max(...vals) / 500) * 500) || 500;
   const x = i => L + 10 + i / (n - 1) * (W - L - R - 10), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
@@ -1118,8 +1119,8 @@ function barrasHist(){
   for (let v = lo; v <= hi; v += 500) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? '#dbe1ea' : '#475569'}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${num0(v)}</text>`;
   hist.forEach((h, i) => { if (!i || h.mes.slice(5,7) === '01') g += `<text x="${x(i)+4}" y="${H-5}" font-weight="700">${h.mes.slice(0,4)}</text>`; });
   vals.forEach((v, i) => {
-    const color = v < 0 ? '#c2410c' : '#15803d';
-    g += `<rect x="${x(i) - ancho / 2}" y="${y(Math.max(v, 0))}" width="${ancho}" height="${Math.abs(y(v) - y(0))}" fill="${color}"><title>${MES[+hist[i].mes.slice(5,7) - 1]} ${hist[i].mes.slice(0,4)}: ${num0(v)}</title></rect>`;
+    const prev = hist[i+1].prevision, color = prev ? '#d97706' : v < 0 ? '#c2410c' : '#15803d';
+    g += `<rect x="${x(i) - ancho / 2}" y="${y(Math.max(v, 0))}" width="${ancho}" height="${Math.abs(y(v) - y(0))}" fill="${color}"><title>${MES[+hist[i].mes.slice(5,7) - 1]} ${hist[i].mes.slice(0,4)}: ${num0(v)}${prev ? ' (previsión)' : ''}</title></rect>`;
     if (W > 900 && v) g += `<text x="${x(i)}" y="${v > 0 ? y(v) - 4 : y(v) + 11}" text-anchor="middle" font-size="9" fill="${color}">${num0(v)}</text>`;
   });
   caja.innerHTML = `<svg width="${W}" height="${H}" font-size="11" fill="#475569">${g}</svg>`;
@@ -1127,7 +1128,7 @@ function barrasHist(){
 function graficaHist(){
   const caja = $('#vHist .hgraf'); if (!caja) return;
   if (!hist.length){ caja.innerHTML = '<p>Sin registros.</p>'; return; }
-  const W = caja.clientWidth, H = caja.clientHeight, L = 52, R = 30, T = 24, B = 28;
+  const W = caja.clientWidth, H = caja.clientHeight, L = 52, R = 42, T = 24, B = 28;
   const vals = hist.map(h => +h.total), n = vals.length;
   const lo = Math.min(0, Math.floor(Math.min(...vals) / 1000) * 1000), hi = Math.ceil(Math.max(...vals) / 1000) * 1000 || 1000;
   const x = i => L + 10 + (n > 1 ? i / (n - 1) : .5) * (W - L - R - 10), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
@@ -1149,8 +1150,9 @@ function graficaHist(){
   barrasHist();
   caja.innerHTML = `<svg width="${W}" height="${H}" font-size="11" fill="#475569">${g}
     <path d="${d}L${x(n-1)},${y(lo)}L${x(0)},${y(lo)}Z" fill="#1d5f85" opacity=".1"/>
-    <path d="${d}" fill="none" stroke="#1d5f85" stroke-width="2.5"/>${
-    vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="#1d5f85"><title>${nombre(hist[i])}: ${num0(v)}</title></circle>`).join('')}${
+    <path d="${hist[n-1].prevision ? d.slice(0, d.lastIndexOf('L')) : d}" fill="none" stroke="#1d5f85" stroke-width="2.5"/>${
+    hist[n-1].prevision ? `<path d="M${x(n-2)},${y(vals[n-2])}L${x(n-1)},${y(vals[n-1])}" fill="none" stroke="#d97706" stroke-width="2.5" stroke-dasharray="6 4"/>` : ''}${
+    vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${hist[i].prevision ? '#d97706' : '#1d5f85'}"><title>${nombre(hist[i])}: ${num0(v)}${hist[i].prevision ? ' (previsión)' : ''}</title></circle>`).join('')}${
     W > 700 ? [...fijas].map(i => `<text x="${x(i)}" y="${y(vals[i]) - 9}" text-anchor="middle" font-weight="600" fill="#18202f">${num0(vals[i])}</text>`).join('') : ''}</svg>`;
 }
 addEventListener('resize', () => { if (state.vista === 'Hist') graficaHist(); });

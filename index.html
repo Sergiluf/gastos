@@ -69,7 +69,7 @@
   .lienzo.moviendo *{cursor:grabbing!important}
   .meses{display:grid;gap:16px;width:max-content;--cw:min(404px,100cqw);padding:0 calc((100cqw - var(--cw)) / 2)}
   @media (max-width:699px){ .lienzo{scroll-snap-type:x mandatory} .hoja{scroll-snap-align:center} }
-  .hoja,.anual{--mut:#111827;color:#000;font-weight:500;--rh:clamp(15px,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),22px);width:var(--cw);content-visibility:auto;contain-intrinsic-height:auto calc(var(--rh) * var(--n) + 44px);
+  .hoja,.anual{--mut:#374151;color:#1f2937;font-weight:400;--rh:clamp(15px,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),22px);width:var(--cw);content-visibility:auto;contain-intrinsic-height:auto calc(var(--rh) * var(--n) + 44px);
     border:1px solid #64748b;border-radius:6px;font-size:min(13px,calc(var(--rh) * .72));font-variant-numeric:tabular-nums;background:var(--panel)}
   /* cantidad y retorno: lo justo para 999,99; el resto para concepto y descripción */
   .hoja>*{--cols:minmax(0,151fr) 58px minmax(0,135fr) 58px;--px:6px}
@@ -106,6 +106,7 @@
   .tot3 input:focus{border-color:var(--acc)}
   .hoja .fijo summary>.n,.hoja .fijo div>.n,.hoja .fila .n{padding:0 4px}
   .hoja .fijo span,.hoja .con{text-transform:uppercase}
+  .tot3 small,.anual .tot3 small{text-transform:uppercase;letter-spacing:.02em}
   .hoja .fijo summary>:first-child,.hoja .fila .con{padding-left:10px}
   .fila>*{grid-row:1} .fila>:nth-child(1){grid-column:1} .fila>:nth-child(2){grid-column:2} .fila>:nth-child(3){grid-column:3} .fila>:nth-child(4){grid-column:4}
   .empty{text-align:center;color:var(--mut);padding:24px 10px}

@@ -259,8 +259,9 @@
   .ah .ar input.sel{background:#bcd3ff}
   .ah .ar input.prev{box-shadow:inset 0 0 0 1px var(--acc);background:#dbe8ff}
   .asa{position:absolute;width:9px;height:9px;background:var(--acc);border:1px solid #fff;cursor:crosshair;z-index:2}
-#vHist{height:calc(100dvh - 61px - env(safe-area-inset-top) - env(safe-area-inset-bottom));box-sizing:border-box;padding:18px 0}
-.hgraf{height:100%;border:1px solid #475569;border-radius:10px;overflow:hidden}
+#vHist{height:calc(100dvh - 61px - env(safe-area-inset-top) - env(safe-area-inset-bottom));box-sizing:border-box;padding:18px 0;display:flex;flex-direction:column;gap:12px}
+.hgraf{flex:3;min-height:0;border:1px solid #475569;border-radius:10px;overflow:hidden}.hgraf.hbar{flex:2}
+
 </style>
 </head>
 <body>
@@ -1085,8 +1086,27 @@ async function renderHist(){
   $('#titulo').textContent = '';
   hist = await todas('gastos_historico', 'mes');
   if (state.vista !== 'Hist') return;
-  $('#vHist').innerHTML = '<div class="hgraf"></div>';
+  $('#vHist').innerHTML = '<div class="hgraf"></div><div class="hgraf hbar"></div>';
   graficaHist();
+}
+// Beneficio de cada mes: total del mes siguiente menos el suyo (como la fila de diferencias del Excel).
+function barrasHist(){
+  const caja = $('#vHist .hbar'); if (!caja || hist.length < 2) return;
+  const W = caja.clientWidth, H = caja.clientHeight, L = 52, R = 30, T = 18, B = 18, n = hist.length;
+  const vals = hist.slice(1).map((h, i) => +h.total - +hist[i].total);
+  const lo = Math.min(0, Math.floor(Math.min(...vals) / 500) * 500), hi = Math.max(0, Math.ceil(Math.max(...vals) / 500) * 500) || 500;
+  const x = i => L + 10 + i / (n - 1) * (W - L - R - 10), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const ancho = Math.max(2, (W - L - R) / (n - 1) * .65);
+  const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  let g = '';
+  for (let v = lo; v <= hi; v += 500) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? '#dbe1ea' : '#475569'}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${num0(v)}</text>`;
+  hist.forEach((h, i) => { if (!i || h.mes.slice(5,7) === '01') g += `<text x="${x(i)+4}" y="${H-5}" font-weight="700">${h.mes.slice(0,4)}</text>`; });
+  vals.forEach((v, i) => {
+    const color = v < 0 ? '#c2410c' : '#15803d';
+    g += `<rect x="${x(i) - ancho / 2}" y="${y(Math.max(v, 0))}" width="${ancho}" height="${Math.abs(y(v) - y(0))}" fill="${color}"><title>${MES[+hist[i].mes.slice(5,7) - 1]} ${hist[i].mes.slice(0,4)}: ${num0(v)}</title></rect>`;
+    if (W > 900 && v) g += `<text x="${x(i)}" y="${v > 0 ? y(v) - 4 : y(v) + 11}" text-anchor="middle" font-size="9" fill="${color}">${num0(v)}</text>`;
+  });
+  caja.innerHTML = `<svg width="${W}" height="${H}" font-size="11" fill="#475569">${g}</svg>`;
 }
 function graficaHist(){
   const caja = $('#vHist .hgraf'); if (!caja) return;
@@ -1094,7 +1114,7 @@ function graficaHist(){
   const W = caja.clientWidth, H = caja.clientHeight, L = 52, R = 30, T = 24, B = 28;
   const vals = hist.map(h => +h.total), n = vals.length;
   const lo = Math.min(0, Math.floor(Math.min(...vals) / 1000) * 1000), hi = Math.ceil(Math.max(...vals) / 1000) * 1000 || 1000;
-  const x = i => L + (n > 1 ? i / (n - 1) : .5) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const x = i => L + 10 + (n > 1 ? i / (n - 1) : .5) * (W - L - R - 10), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
   const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const nombre = h => `${MES[+h.mes.slice(5,7) - 1]} ${h.mes.slice(0,4)}`;
   let g = '';
@@ -1110,6 +1130,7 @@ function graficaHist(){
     const ids = hist.map((h, i) => i).filter(i => hist[i].mes.startsWith(anio));
     fijas.add(ids.reduce((a, b) => vals[b] > vals[a] ? b : a)); fijas.add(ids.reduce((a, b) => vals[b] < vals[a] ? b : a));
   }
+  barrasHist();
   caja.innerHTML = `<svg width="${W}" height="${H}" font-size="11" fill="#475569">${g}
     <path d="${d}L${x(n-1)},${y(lo)}L${x(0)},${y(lo)}Z" fill="#1d5f85" opacity=".1"/>
     <path d="${d}" fill="none" stroke="#1d5f85" stroke-width="2.5"/>${

@@ -377,7 +377,7 @@ function render(){
 /* ---------- GASTOS: lienzo de meses ---------- */
 // Cada mes es una hoja como la del Excel: fijos arriba, tabla editable debajo y total al pie.
 // Las filas se guardan solas al salir de la celda.
-const FILAS = 15;
+const FILAS = 26;   // el mes con más conceptos (marzo 2023)
 const lienzo = () => $('#vMes .lienzo');
 const campo = (f, c) => f.querySelector('.' + c);
 function filaHTML(m){
@@ -435,7 +435,7 @@ async function renderMes(){
   let html = '';
   for (let m = 1; m <= 12; m++){
     const meses = anios.map(y => `${y}-${String(m).padStart(2,'0')}`), hs = meses.map(k => datosMes(state.cache[+k.slice(0,4)], k));
-    const filas = Math.max(FILAS, ...hs.map((h, i) => meses[i] > tope ? 0 : h.movs.length + 1));
+    const filas = Math.max(FILAS, ...hs.map((h, i) => meses[i] > tope ? 0 : h.movs.length + (meses[i] >= hoy().slice(0,7) ? 1 : 0)));
     html += meses.map((k, i) => k > tope ? '<div></div>' : hojaHTML(k, hs[i], filas)).join('');
   }
   html += anios.map(y => `<section class="anual" data-anio="${y}"><h2>Total ${y}</h2><div class="tot3">

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Gastos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#181b22; --panel2:#20242d; --line:#2a2f3a;
+    --txt:#e8eaef; --mut:#8a90a0; --acc:#4f8cff; --ok:#2fbf71; --up:#ffb020; --bad:#ff5a5a;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{padding:env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom))}
+  button{font:inherit;color:inherit;cursor:pointer}
+  input,select{font:inherit;color:inherit}
+  .hidden{display:none!important}
+  .wrap{max-width:640px;margin:0 auto;padding:10px 12px 20px}
+
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  #login form{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+  #login h1{margin:0 0 18px;font-size:22px}
+  .field{display:block;margin-bottom:12px}
+  .field span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+  input.in,select.in{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);outline:none;min-width:0}
+  input.in:focus,select.in:focus{border-color:var(--acc)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2)}
+  .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+  .btn.bad{border-color:var(--bad);color:var(--bad)}
+  .btn.full{width:100%}
+  .msg{font-size:14px;color:var(--bad);min-height:20px;margin:6px 0}
+
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .nav{display:flex;align-items:center;gap:2px}
+  .nav button{background:none;border:0;padding:4px 10px;font-size:22px;line-height:1;color:var(--mut)}
+  .nav .t{font-weight:700;font-size:17px;min-width:150px;text-align:center}
+  .icon{background:none;border:0;font-size:14px;padding:6px 4px;color:var(--mut)}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .kpis small{display:block;font-size:12px;color:var(--mut)}
+  .kpis b{font-family:var(--mono);font-size:18px}
+  .kpis input{width:100%;text-align:center;font-family:var(--mono);font-weight:700;font-size:18px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px}
+  .bar{height:6px;border-radius:4px;background:var(--panel2);margin-top:10px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--acc)}
+  .ok{color:var(--ok)} .badc{color:var(--bad)}
+
+  .form .r{display:flex;gap:8px;margin-bottom:8px}
+  .form .r:last-child{margin-bottom:0}
+  .form .cant{flex:0 0 105px;text-align:right;font-family:var(--mono)}
+  .form .sm{flex:0 0 90px;text-align:right;font-family:var(--mono)}
+  .form .dia{flex:0 0 140px}
+  .form label{font-size:11px;color:var(--mut)}
+
+  .mov{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .mov:last-child{border-bottom:0}
+  .mov .l{flex:1;min-width:0}
+  .mov .c{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mov .d{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mov .q{font-family:var(--mono);font-weight:700;text-align:right;white-space:nowrap}
+  .mov .rc{display:block;font-size:12px;color:var(--ok)}
+  .mov.sel{background:rgba(79,140,255,.08)}
+  .empty{text-align:center;color:var(--mut);padding:24px 10px}
+  h3{font-size:14px;margin:0 0 8px;color:var(--mut);font-weight:600}
+
+  table.t{width:100%;border-collapse:collapse;font-size:14px}
+  table.t th{font-size:12px;color:var(--mut);font-weight:600;text-align:right;padding:5px 4px;border-bottom:1px solid var(--line)}
+  table.t th:first-child,table.t td:first-child{text-align:left}
+  table.t td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--mono)}
+  table.t td:first-child{font-family:inherit}
+  table.t tr.tot td{font-weight:700;border-bottom:0}
+  table.t tr[data-m]{cursor:pointer}
+  svg{display:block;width:100%;height:auto}
+
+  .tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+  .tabbar button{flex:1;background:none;border:0;padding:10px 0 12px;font-size:13px;color:var(--mut)}
+  .tabbar button b{display:block;font-size:18px;line-height:1.2}
+  .tabbar button.on{color:var(--acc)}
+  .toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="hidden">
+  <form id="loginForm" autocomplete="on">
+    <h1>💶 Gastos</h1>
+    <label class="field"><span>Correo</span><input class="in" id="email" type="email" required autocomplete="username"></label>
+    <label class="field"><span>Contraseña</span><input class="in" id="pass" type="password" required minlength="6" autocomplete="current-password"></label>
+    <div class="msg" id="loginMsg"></div>
+    <button class="btn pri full" type="submit">Entrar</button>
+  </form>
+</section>
+
+<!-- APP -->
+<section id="app" class="hidden">
+  <div class="wrap">
+    <div class="top">
+      <span style="width:40px"></span>
+      <div class="nav"><button id="prev">‹</button><div class="t" id="titulo"></div><button id="next">›</button></div>
+      <button class="icon" id="btnMas" title="Más">⋯</button>
+    </div>
+    <div id="vMes"></div>
+    <div id="vResumen" class="hidden"></div>
+    <div id="vAhorro" class="hidden"></div>
+    <div id="vMas" class="hidden"></div>
+  </div>
+  <nav class="tabbar">
+    <button data-v="Mes" class="on"><b>📅</b>Mes</button>
+    <button data-v="Resumen"><b>📊</b>Resumen</button>
+    <button data-v="Ahorro"><b>🐷</b>Ahorro</button>
+  </nav>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const sb = supabase.createClient('https://cviwqpbbgpeuravhmhma.supabase.co', 'sb_publishable_uiKoeWkVUeD9hkXLohYJwA_dMdeuBxv', {
+  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'gastos-sesion' }
+});
+const $ = s => document.querySelector(s);
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const state = { vista: 'Mes', mes: hoy().slice(0,7), anio: +hoy().slice(0,4), editId: null, cache: {} };
+const eur = v => (Math.round(Number(v||0)*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur0 = v => Math.round(Number(v||0)).toLocaleString('es-ES');
+const num = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(/\./g,'').replace(',','.')); return isNaN(n) ? null : n; };
+const numIn = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(',','.')); return isNaN(n) ? null : n; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const neto = m => Number(m.cantidad) - Number(m.recupero || 0);
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('show'),1800); }
+function fmtDia(iso){ const [y,m,d] = iso.split('-'); return `${+d}/${+m}`; }
+
+/* ---------- login ---------- */
+$('#loginForm').onsubmit = async ev => {
+  ev.preventDefault();
+  const { error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#pass').value });
+  $('#loginMsg').textContent = error ? 'Correo o contraseña incorrectos' : '';
+  if (!error) arrancar();
+};
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (data.session) arrancar(); else $('#login').classList.remove('hidden');
+})();
+function arrancar(){ $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); render(); }
+
+/* ---------- datos (por año, en caché) ---------- */
+async function datosAnio(y, forzar){
+  if (state.cache[y] && !forzar) return state.cache[y];
+  const [mv, ing] = await Promise.all([
+    sb.from('gastos_mov').select('*').gte('fecha', `${y}-01-01`).lte('fecha', `${y}-12-31`).order('fecha',{ascending:false}).order('id',{ascending:false}),
+    sb.from('gastos_ingresos').select('*').gte('mes', `${y}-01-01`).lte('mes', `${y}-12-01`)
+  ]);
+  if (mv.error || ing.error){ toast('Error: ' + (mv.error || ing.error).message); return { mov: [], ing: {} }; }
+  const ingM = {}; ing.data.forEach(r => ingM[r.mes.slice(0,7)] = Number(r.importe));
+  return state.cache[y] = { mov: mv.data, ing: ingM };
+}
+let conceptos = null;
+async function cargarConceptos(){
+  const { data } = await sb.from('gastos_mov').select('concepto').order('fecha',{ascending:false}).limit(1500);
+  const c = {}; (data||[]).forEach(r => c[r.concepto] = (c[r.concepto]||0) + 1);
+  conceptos = Object.keys(c).sort((a,b) => c[b]-c[a]).slice(0,200);
+}
+
+/* ---------- navegación ---------- */
+document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { state.vista = b.dataset.v; state.editId = null; render(); });
+$('#btnMas').onclick = () => { state.vista = state.vista === 'Mas' ? 'Mes' : 'Mas'; render(); };
+$('#prev').onclick = () => mover(-1);
+$('#next').onclick = () => mover(1);
+function mover(d){
+  if (state.vista === 'Resumen') state.anio += d;
+  else { const [y,m] = state.mes.split('-').map(Number); const t = new Date(y, m-1+d, 1); state.mes = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; }
+  state.editId = null; render();
+}
+function render(){
+  ['Mes','Resumen','Ahorro','Mas'].forEach(v => $('#v'+v).classList.toggle('hidden', v !== state.vista));
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.v === state.vista));
+  const nav = state.vista === 'Mes' || state.vista === 'Resumen';
+  $('.nav').style.visibility = nav ? 'visible' : 'hidden';
+  if (state.vista === 'Mes'){ const [y,m] = state.mes.split('-'); $('#titulo').textContent = `${MESES[m-1]} ${y}`; return renderMes(); }
+  if (state.vista === 'Resumen'){ $('#titulo').textContent = state.anio; return renderResumen(); }
+  if (state.vista === 'Ahorro') return renderAhorro();
+  renderMas();
+}
+
+/* ---------- MES ---------- */
+async function renderMes(){
+  const mes = state.mes, y = +mes.slice(0,4);
+  const d = await datosAnio(y);
+  if (mes !== state.mes || state.vista !== 'Mes') return;
+  if (!conceptos) await cargarConceptos();
+  const movs = d.mov.filter(m => m.fecha.startsWith(mes));
+  const gastado = movs.reduce((a,m) => a + neto(m), 0);
+  const ingreso = d.ing[mes];
+  const sobra = (ingreso || 0) - gastado;
+  const ed = movs.find(m => m.id === state.editId);
+  const pct = ingreso ? Math.min(100, gastado / ingreso * 100) : 0;
+  $('#vMes').innerHTML = `
+    <div class="card">
+      <div class="kpis">
+        <div><small>Ingreso</small><input id="ingreso" inputmode="decimal" value="${ingreso != null ? String(ingreso).replace('.',',') : ''}" placeholder="—"></div>
+        <div><small>Gastado</small><b>${eur(gastado)}</b></div>
+        <div><small>Sobra</small><b class="${sobra >= 0 ? 'ok' : 'badc'}">${ingreso != null ? eur(sobra) : '—'}</b></div>
+      </div>
+      <div class="bar"><i style="width:${pct}%;background:${pct >= 100 ? 'var(--bad)' : pct > 85 ? 'var(--up)' : 'var(--acc)'}"></i></div>
+    </div>
+    <div class="card form">
+      <h3>${ed ? 'Editar gasto' : 'Nuevo gasto'}</h3>
+      <div class="r">
+        <input class="in" id="fCon" list="dlCon" placeholder="Concepto" autocomplete="off" value="${esc(ed?.concepto)}">
+        <input class="in cant" id="fCant" inputmode="decimal" placeholder="0,00 €" value="${ed ? String(ed.cantidad).replace('.',',') : ''}">
+      </div>
+      <div class="r">
+        <input class="in" id="fDes" placeholder="Descripción (opcional)" value="${esc(ed?.descripcion)}">
+      </div>
+      <div class="r">
+        <div class="dia"><label>Fecha</label><input class="in" id="fFec" type="date" value="${ed ? ed.fecha : (hoy().startsWith(mes) ? hoy() : mes + '-01')}"></div>
+        <div style="flex:1"><label>Recupero (me devuelven)</label><input class="in" id="fRec" inputmode="decimal" placeholder="0,00 €" style="text-align:right;font-family:var(--mono)" value="${ed && Number(ed.recupero) ? String(ed.recupero).replace('.',',') : ''}"></div>
+      </div>
+      <div class="r">
+        ${ed ? '<button class="btn bad" id="fDel">Borrar</button><button class="btn" id="fCan">Cancelar</button>' : ''}
+        <button class="btn pri" id="fOk" style="flex:1">${ed ? 'Guardar' : 'Añadir'}</button>
+      </div>
+      <datalist id="dlCon">${conceptos.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    </div>
+    <div class="card">
+      <h3>${movs.length} gasto${movs.length === 1 ? '' : 's'}</h3>
+      ${movs.length ? movs.map(m => `
+        <div class="mov ${m.id === state.editId ? 'sel' : ''}" data-id="${m.id}">
+          <div class="l"><div class="c">${esc(m.concepto)}</div><div class="d">${fmtDia(m.fecha)}${m.descripcion ? ' · ' + esc(m.descripcion) : ''}</div></div>
+          <div class="q">${eur(m.cantidad)}${Number(m.recupero) ? `<span class="rc">−${eur(m.recupero)}</span>` : ''}</div>
+        </div>`).join('') : '<p class="empty">Aún no hay gastos este mes.</p>'}
+    </div>`;
+  $('#ingreso').onchange = guardarIngreso;
+  $('#fOk').onclick = guardarMov;
+  if (ed){ $('#fDel').onclick = borrarMov; $('#fCan').onclick = () => { state.editId = null; renderMes(); }; }
+  $('#fCant').onkeydown = e => { if (e.key === 'Enter') guardarMov(); };
+  $('#vMes').querySelectorAll('.mov').forEach(el => el.onclick = () => {
+    state.editId = state.editId === +el.dataset.id ? null : +el.dataset.id; renderMes(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+async function guardarIngreso(){
+  const v = numIn($('#ingreso').value), mes = state.mes;
+  const r = v == null ? await sb.from('gastos_ingresos').delete().eq('mes', mes + '-01')
+                      : await sb.from('gastos_ingresos').upsert({ mes: mes + '-01', importe: v }, { onConflict: 'user_id,mes' });
+  if (r.error) return toast('Error: ' + r.error.message);
+  const c = state.cache[+mes.slice(0,4)]; if (c){ if (v == null) delete c.ing[mes]; else c.ing[mes] = v; }
+  toast('Ingreso guardado'); renderMes();
+}
+async function guardarMov(){
+  const f = {
+    concepto: $('#fCon').value.trim(), cantidad: numIn($('#fCant').value) ?? 0,
+    descripcion: $('#fDes').value.trim() || null, recupero: numIn($('#fRec').value) ?? 0, fecha: $('#fFec').value
+  };
+  if (!f.concepto) return toast('Pon un concepto');
+  if (!f.fecha) return toast('Pon una fecha');
+  if (!f.cantidad && !f.recupero) return toast('Pon una cantidad');
+  const r = state.editId ? await sb.from('gastos_mov').update(f).eq('id', state.editId) : await sb.from('gastos_mov').insert(f);
+  if (r.error) return toast('Error: ' + r.error.message);
+  toast(state.editId ? 'Gasto actualizado' : 'Gasto añadido');
+  if (conceptos && !conceptos.includes(f.concepto)) conceptos.unshift(f.concepto);
+  state.editId = null; state.mes = f.fecha.slice(0,7);
+  delete state.cache[+f.fecha.slice(0,4)]; state.cache = {};
+  render();
+}
+async function borrarMov(){
+  if (!confirm('¿Borrar este gasto?')) return;
+  const { error } = await sb.from('gastos_mov').delete().eq('id', state.editId);
+  if (error) return toast('Error: ' + error.message);
+  state.editId = null; state.cache = {}; toast('Gasto borrado'); renderMes();
+}
+
+/* ---------- RESUMEN (año) ---------- */
+async function renderResumen(){
+  const y = state.anio, d = await datosAnio(y);
+  if (y !== state.anio || state.vista !== 'Resumen') return;
+  const filas = MESES.map((n, i) => {
+    const k = `${y}-${String(i+1).padStart(2,'0')}`;
+    const g = d.mov.filter(m => m.fecha.startsWith(k)).reduce((a,m) => a + neto(m), 0);
+    const ing = d.ing[k];
+    return { k, n, g, ing, s: ing != null ? ing - g : null };
+  });
+  const usados = filas.filter(f => f.g || f.ing != null);
+  const tg = filas.reduce((a,f) => a + f.g, 0), ti = filas.reduce((a,f) => a + (f.ing || 0), 0);
+  const top = {};
+  d.mov.forEach(m => { const c = m.concepto.toUpperCase(); top[c] = (top[c] || 0) + neto(m); });
+  const topL = Object.entries(top).sort((a,b) => b[1]-a[1]).slice(0,12);
+  $('#vResumen').innerHTML = !usados.length ? '<p class="empty">No hay datos de este año.</p>' : `
+    <div class="card"><div class="kpis">
+      <div><small>Ingresos</small><b>${eur0(ti)}</b></div>
+      <div><small>Gastado</small><b>${eur0(tg)}</b></div>
+      <div><small>Ahorrado</small><b class="${ti-tg >= 0 ? 'ok' : 'badc'}">${eur0(ti-tg)}</b></div>
+    </div></div>
+    <div class="card"><h3>Ingreso y gasto por mes</h3>${graficaBarras(filas)}</div>
+    <div class="card"><table class="t">
+      <tr><th>Mes</th><th>Ingreso</th><th>Gastado</th><th>Sobra</th></tr>
+      ${filas.map(f => `<tr data-m="${f.k}"><td>${f.n}</td><td>${f.ing != null ? eur0(f.ing) : '—'}</td><td>${f.g ? eur0(f.g) : '—'}</td><td class="${f.s == null ? '' : f.s >= 0 ? 'ok' : 'badc'}">${f.s != null ? eur0(f.s) : '—'}</td></tr>`).join('')}
+      <tr class="tot"><td>Total</td><td>${eur0(ti)}</td><td>${eur0(tg)}</td><td class="${ti-tg >= 0 ? 'ok' : 'badc'}">${eur0(ti-tg)}</td></tr>
+    </table></div>
+    <div class="card"><h3>En qué se va más</h3><table class="t">
+      ${topL.map(([c,v]) => `<tr><td>${esc(c)}</td><td>${eur0(v)}</td><td style="color:var(--mut)">${tg ? Math.round(v/tg*100) : 0} %</td></tr>`).join('')}
+    </table></div>`;
+  $('#vResumen').querySelectorAll('tr[data-m]').forEach(tr => tr.onclick = () => { state.mes = tr.dataset.m; state.vista = 'Mes'; render(); });
+}
+function graficaBarras(filas){
+  const W = 340, H = 170, L = 34, B = 20, T = 8;
+  const max = Math.max(1, ...filas.map(f => Math.max(f.g, f.ing || 0)));
+  const paso = (W - L) / 12, bw = paso * 0.36;
+  const y = v => T + (1 - v / max) * (H - T - B);
+  let s = '';
+  for (let k = 0; k <= 3; k++){ const v = max * k / 3, yy = y(v).toFixed(1);
+    s += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#2a2f3a"/><text x="${L-4}" y="${yy}" dy="3.5" text-anchor="end" font-size="9" fill="#8a90a0">${v >= 1000 ? (v/1000).toFixed(1).replace('.',',') + 'k' : Math.round(v)}</text>`; }
+  filas.forEach((f, i) => {
+    const x = L + i * paso + paso * 0.12;
+    if (f.ing != null) s += `<rect x="${x.toFixed(1)}" y="${y(f.ing).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H-B-y(f.ing)).toFixed(1)}" rx="2" fill="#2fbf71" opacity=".55"/>`;
+    if (f.g) s += `<rect x="${(x+bw).toFixed(1)}" y="${y(f.g).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H-B-y(f.g)).toFixed(1)}" rx="2" fill="${f.ing != null && f.g > f.ing ? '#ff5a5a' : '#4f8cff'}"/>`;
+    s += `<text x="${(x+bw).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9" fill="#8a90a0">${f.n[0]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}">${s}</svg><div style="font-size:12px;color:var(--mut);margin-top:4px"><span style="color:#2fbf71">■</span> Ingreso &nbsp; <span style="color:#4f8cff">■</span> Gastado</div>`;
+}
+
+/* ---------- AHORRO ---------- */
+// Cada día apuntas el dinero que te queda y el prepago (cosas compradas a futuro aún sin gastar).
+async function renderAhorro(){
+  const { data, error } = await sb.from('gastos_saldos').select('*').order('fecha');
+  if (error) return toast('Error: ' + error.message);
+  if (state.vista !== 'Ahorro') return;
+  const ult = data[data.length - 1];
+  const hoyR = data.find(r => r.fecha === hoy());
+  const pts = data.map(r => ({ f: r.fecha, v: Number(r.dinero) + Number(r.prepago) }));
+  $('#titulo').textContent = 'Ahorro';
+  $('#vAhorro').innerHTML = `
+    <div class="card"><div class="kpis">
+      <div><small>Dinero</small><b>${ult ? eur0(ult.dinero) : '—'}</b></div>
+      <div><small>Prepago</small><b>${ult ? eur0(ult.prepago) : '—'}</b></div>
+      <div><small>Total</small><b>${ult ? eur0(Number(ult.dinero) + Number(ult.prepago)) : '—'}</b></div>
+    </div></div>
+    <div class="card form">
+      <h3>Apuntar saldo</h3>
+      <div class="r">
+        <div class="dia"><label>Fecha</label><input class="in" id="aFec" type="date" value="${hoy()}"></div>
+        <div style="flex:1"><label>Dinero</label><input class="in" id="aDin" inputmode="decimal" style="text-align:right;font-family:var(--mono)" value="${hoyR ? String(hoyR.dinero).replace('.',',') : ''}"></div>
+        <div style="flex:1"><label>Prepago</label><input class="in" id="aPre" inputmode="decimal" style="text-align:right;font-family:var(--mono)" value="${hoyR ? String(hoyR.prepago).replace('.',',') : (ult ? String(ult.prepago).replace('.',',') : '')}"></div>
+      </div>
+      <div class="r"><button class="btn pri full" id="aOk">Guardar</button></div>
+    </div>
+    ${pts.length > 1 ? `<div class="card"><h3>Evolución (dinero + prepago)</h3>${graficaLinea(pts)}</div>` : ''}
+    <div class="card">${data.length ? `<table class="t"><tr><th>Día</th><th>Dinero</th><th>Prepago</th><th>Total</th></tr>
+      ${data.slice().reverse().slice(0,60).map(r => `<tr data-f="${r.fecha}"><td>${fmtDia(r.fecha)}/${r.fecha.slice(2,4)}</td><td>${eur0(r.dinero)}</td><td>${eur0(r.prepago)}</td><td>${eur0(Number(r.dinero)+Number(r.prepago))}</td></tr>`).join('')}</table>`
+      : '<p class="empty">Apunta tu primer saldo.</p>'}</div>`;
+  $('#aOk').onclick = async () => {
+    const f = { fecha: $('#aFec').value, dinero: numIn($('#aDin').value) ?? 0, prepago: numIn($('#aPre').value) ?? 0 };
+    if (!f.fecha) return toast('Pon una fecha');
+    const { error } = await sb.from('gastos_saldos').upsert(f, { onConflict: 'user_id,fecha' });
+    if (error) return toast('Error: ' + error.message);
+    toast('Saldo guardado'); renderAhorro();
+  };
+  $('#aFec').onchange = () => { const r = data.find(x => x.fecha === $('#aFec').value); if (r){ $('#aDin').value = String(r.dinero).replace('.',','); $('#aPre').value = String(r.prepago).replace('.',','); } };
+}
+function graficaLinea(pts){
+  const W = 340, H = 160, L = 38, R = 8, T = 10, B = 20;
+  let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
+  if (hi - lo < 10){ lo -= 10; hi += 10; } const pad = (hi-lo)*.1; lo -= pad; hi += pad;
+  const t = f => new Date(f + 'T12:00:00').getTime(), t0 = t(pts[0].f), t1 = t(pts[pts.length-1].f);
+  const x = f => L + (t(f) - t0) / (t1 - t0 || 1) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let s = '';
+  for (let k = 0; k <= 3; k++){ const v = lo + (hi-lo)*k/3, yy = y(v).toFixed(1); s += `<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#2a2f3a"/><text x="${L-4}" y="${yy}" dy="3.5" text-anchor="end" font-size="9" fill="#8a90a0">${Math.round(v)}</text>`; }
+  s += `<text x="${L}" y="${H-5}" font-size="9" fill="#8a90a0">${fmtDia(pts[0].f)}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="9" fill="#8a90a0">${fmtDia(pts[pts.length-1].f)}</text>`;
+  const d = pts.map((p,i) => `${i ? 'L' : 'M'}${x(p.f).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}">${s}<path d="${d}" fill="none" stroke="#4f8cff" stroke-width="2"/></svg>`;
+}
+
+/* ---------- MÁS: importar y salir ---------- */
+function renderMas(){
+  $('#titulo').textContent = '';
+  $('#vMas').innerHTML = `
+    <div class="card"><h3>Importar datos</h3>
+      <p style="font-size:14px;color:var(--mut);margin:0 0 10px">Carga el archivo <b>gastos-importar.json</b> con lo que tenías en el Excel. Solo hay que hacerlo una vez.</p>
+      <input type="file" id="impFile" accept=".json,application/json" class="in">
+      <div class="msg" id="impMsg" style="color:var(--mut)"></div>
+    </div>
+    <div class="card"><button class="btn full" id="btnOut">Cerrar sesión</button></div>`;
+  $('#btnOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  $('#impFile').onchange = importar;
+}
+async function importar(ev){
+  const file = ev.target.files[0]; if (!file) return;
+  const msg = t => $('#impMsg').textContent = t;
+  let j; try { j = JSON.parse(await file.text()); } catch { return msg('El archivo no es válido.'); }
+  const { count } = await sb.from('gastos_mov').select('id', { count: 'exact', head: true });
+  if (count && !confirm(`Ya tienes ${count} gastos en la app. ¿Importar igualmente? Se añadirán (podrían quedar duplicados).`)) return;
+  msg('Importando ingresos…');
+  let r = await sb.from('gastos_ingresos').upsert(j.ingresos.map(([mes, importe]) => ({ mes, importe })), { onConflict: 'user_id,mes' });
+  if (r.error) return msg('Error: ' + r.error.message);
+  const filas = j.mov.map(([fecha, concepto, cantidad, descripcion, recupero]) => ({ fecha, concepto, cantidad, descripcion, recupero }));
+  for (let i = 0; i < filas.length; i += 500){
+    msg(`Importando gastos… ${i}/${filas.length}`);
+    r = await sb.from('gastos_mov').insert(filas.slice(i, i + 500));
+    if (r.error) return msg('Error: ' + r.error.message);
+  }
+  state.cache = {}; conceptos = null;
+  msg(`Listo: ${filas.length} gastos y ${j.ingresos.length} meses de ingresos.`);
+}
+
+/* ---------- PWA ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

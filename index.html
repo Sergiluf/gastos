@@ -91,7 +91,7 @@
   .fh{--mut:#18202f;color:#18202f;font-weight:500;--rh:clamp(13px,calc((100dvh - 230px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),28px);font-size:min(13px,calc(var(--rh) - 4px));font-variant-numeric:tabular-nums}
   .fsec{margin-top:11px;border:1px solid #cbd5e1;border-radius:10px;overflow:clip;background:var(--panel)}
   .sec-recibos{--c:#2563eb;--t:#e8f0fe;--tt:#cfdefc} .sec-otros{--c:#7c3aed;--t:#f1eafd;--tt:#e0d2fb} .sec-comida{--c:#059669;--t:#e3f6ee;--tt:#c5ecda} .sec-alquiler{--c:#be123c;--t:#fde8ec;--tt:#fbcfd8}
-  .fr{display:grid;grid-template-columns:minmax(148px,1.6fr) repeat(12,minmax(52px,1fr)) 68px 58px;height:var(--rh);border-bottom:1px solid var(--line);white-space:nowrap}
+  .fr{display:grid;grid-template-columns:minmax(148px,1.6fr) repeat(12,minmax(52px,1fr)) 82px 68px;height:var(--rh);border-bottom:1px solid var(--line);white-space:nowrap}
   @media (max-width:900px){.fkpis{flex-wrap:nowrap;overflow-x:auto;margin-left:0;max-width:100%}.kpi{white-space:nowrap}.fh{--rh:clamp(13px,calc((100dvh - 270px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),28px)}}
   .fr>*{min-width:0;height:100%;line-height:var(--rh);padding:0 4px;text-align:right;overflow:hidden}
   .fr>*+*{border-left:1px solid var(--line)}
@@ -118,12 +118,6 @@
   .fr.suma>:first-child{border-radius:8px 0 0 8px}
   .fr.meses-f>:first-child{background:transparent}
   .fh .fr>*{padding:0 9px}
-  .fsec{border:2px solid #334155}
-  .fh .fr.suma{border-width:3px}
-  .fh .fr>*:nth-child(13){border-right:2px solid #334155}
-  .fh .fr>*:nth-child(14){margin-left:8px;border-left:2px solid #334155;box-shadow:-8px 0 0 var(--panel)}
-  .fh .fr.meses-f>*:nth-child(13){border-right:0;border-radius:0 10px 10px 0}
-  .fh .fr.meses-f>*:nth-child(14){border-left:0;border-radius:10px 0 0 10px}
   .fh .fr>:first-child{padding-left:16px}
   .fh .fr input{padding:0 9px}
   .fh .fr>input:first-child{padding-left:16px}
@@ -192,6 +186,28 @@
   .fx tr.tot td:first-child{font-family:inherit;text-align:left}
   .toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
   .toast.show{opacity:1}
+  /* Dos tablas separadas (meses | total y media): el marco lo dibujan las celdas, no la fila */
+  .fh .fsec{border:0;border-radius:0;overflow:visible;background:none}
+  .fh .fr{border:0;background:transparent}
+  .fh .fsec .fr.sub{border:0;background:transparent}
+  .fh .fr>*{border-bottom:1px solid #fff}
+  .fh .fsec .fr>*{background:var(--t)}
+  .fh .fsec .fr.sub>*{background:var(--tt);border-top:1px solid var(--c);line-height:calc(var(--rh) - 2px)}
+  .fh .fsec .fr input:focus{background:#fff}
+  .fh .fr.suma>*{background:var(--band);line-height:calc(var(--rh) - 2px)}
+  .fh .fr.meses-f>*{background:#334155}
+  .fh .fr.meses-f>:first-child{background:transparent;border:0}
+  .fh .fsec .fr>:first-child,.fh .fr.suma>:first-child{border-left:1px solid #475569;border-radius:0}
+  .fh .fsec .fr>:nth-child(13),.fh .fr.suma>:nth-child(13){border-right:1px solid #475569}
+  .fh .fr>:nth-child(14){margin-left:12px}
+  .fh .fsec .fr>:nth-child(14),.fh .fr.suma>:nth-child(14){border-left:1px solid #475569}
+  .fh .fsec .fr>:last-child,.fh .fr.suma>:last-child{border-right:1px solid #475569}
+  .fh .fsec .fr:first-child>*,.fh .fr.suma>*{border-top:1px solid #475569}
+  .fh .fsec .fr:last-child>*,.fh .fr.suma>*{border-bottom:1px solid #475569}
+  .fh .fsec .fr:first-child>:first-child,.fh .fr.suma>:first-child,.fh .fsec .fr:first-child>:nth-child(14),.fh .fr.suma>:nth-child(14),.fh .fr.meses-f>:nth-child(2),.fh .fr.meses-f>:nth-child(14){border-top-left-radius:8px}
+  .fh .fsec .fr:last-child>:first-child,.fh .fr.suma>:first-child,.fh .fsec .fr:last-child>:nth-child(14),.fh .fr.suma>:nth-child(14),.fh .fr.meses-f>:nth-child(2),.fh .fr.meses-f>:nth-child(14){border-bottom-left-radius:8px}
+  .fh .fsec .fr:first-child>:nth-child(13),.fh .fr.suma>:nth-child(13),.fh .fsec .fr:first-child>:last-child,.fh .fr.suma>:last-child,.fh .fr.meses-f>:nth-child(13),.fh .fr.meses-f>:last-child{border-top-right-radius:8px}
+  .fh .fsec .fr:last-child>:nth-child(13),.fh .fr.suma>:nth-child(13),.fh .fsec .fr:last-child>:last-child,.fh .fr.suma>:last-child,.fh .fr.meses-f>:nth-child(13),.fh .fr.meses-f>:last-child{border-bottom-right-radius:8px}
 </style>
 </head>
 <body>

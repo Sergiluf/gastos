@@ -84,6 +84,7 @@
     border:1px solid #64748b;border-radius:6px;font-size:13px;font-variant-numeric:tabular-nums;background:var(--panel)}
   .fh h2{margin:0;height:var(--rh);line-height:var(--rh);font-size:14px;text-align:center;background:var(--band);border-radius:5px 5px 0 0;cursor:grab}
   .fh.actual h2{background:var(--acc);color:#fff}
+  @media (max-width:900px){.fh h2{text-align:left}.fh h2 span{position:sticky;left:10px;padding-left:10px}}
   .fr{display:grid;grid-template-columns:minmax(112px,1.6fr) repeat(12,minmax(52px,1fr)) 68px 58px;height:var(--rh);border-bottom:1px solid var(--line);white-space:nowrap}
   .fr>*{min-width:0;height:100%;line-height:var(--rh);padding:0 4px;text-align:right;overflow:hidden}
   .fr>*+*{border-left:1px solid var(--line)}
@@ -575,7 +576,7 @@ function panelFijos(y){
   d.fijos.forEach(x => { (val[x.concepto] ??= [])[+x.mes.slice(5,7) - 1] = x.importe; });
   const conc = Object.keys(ord).sort((a,b) => ord[a] - ord[b] || a.localeCompare(b));
   return `<section class="fh${y === +hoy().slice(0,4) ? ' actual' : ''}" data-y="${y}" style="--n:${conc.length + 6}">
-    <h2>${y}</h2>
+    <h2><span>${y}</span></h2>
     <div class="fr meses-f"><span>Concepto</span>${INI.map(i => `<span>${i}</span>`).join('')}<span>TOTAL</span><span>MEDIA</span></div>
     <div class="filas-f">${conc.map(c => filaFija(c, val[c])).join('')}${filaFija('').repeat(3)}</div>
     <div class="fr suma"><span>TOTAL</span>${INI.map(() => '<span class="sm"></span>').join('')}<b class="st"></b><span class="sd"></span></div>

@@ -264,7 +264,7 @@
 .fh .fr.suma{border-color:#b45309}
 .fh .fr.suma>*{background:#fde8c2}
 .fh .fr.suma>:first-child,.fh .fr.suma>:nth-child(n+14){background:#fbd48a}
-.fnotas{margin-top:11px;display:grid;grid-template-columns:minmax(148px,1.6fr) repeat(12,minmax(52px,1fr)) 82px 68px;height:max(calc(var(--rh) * 4),108px)}
+.fnotas{margin-top:26px;display:grid;grid-template-columns:minmax(148px,1.6fr) repeat(12,minmax(52px,1fr)) 82px 68px;height:max(calc(var(--rh) * 4),108px)}
 .fnotas>*{box-sizing:border-box;min-width:0;border:1px solid #475569;border-width:1px 0 1px 1px;background:#fff}
 .fnotas>:first-child{border:0;background:transparent}
 .fnotas>:nth-child(2){border-radius:8px 0 0 8px}
@@ -774,7 +774,7 @@ function panelFijos(y){
     const hay = conc.filter(c => seccionDe(c) === sec.id);
     const base = sec.base.map(b => hay.find(c => c.toUpperCase() === b) || b);
     const filas = [...base, ...hay.filter(c => !base.includes(c))];
-    if (sec.id === 'otros') filas.push('', '');   // huecos para conceptos nuevos
+    if (sec.id === 'otros') filas.push('');   // hueco para un concepto nuevo
     if (!filas.length) return '';
     n += filas.length + (sec.t ? 1 : 0);
     return `<div class="fsec sec-${sec.id}">${filas.map(c => filaFija(c, val[c], sec.base.includes(c.toUpperCase()))).join('')}${

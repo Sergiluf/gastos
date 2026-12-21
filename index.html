@@ -69,7 +69,7 @@
   .lienzo.moviendo *{cursor:grabbing!important}
   .meses{display:grid;gap:16px;width:max-content;--cw:min(404px,100cqw);padding:0 calc((100cqw - var(--cw)) / 2)}
   @media (max-width:699px){ .lienzo{scroll-snap-type:x mandatory} .hoja{scroll-snap-align:center} }
-  .hoja,.anual{--mut:#18202f;color:#18202f;font-weight:500;--rh:clamp(15px,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),22px);width:var(--cw);content-visibility:auto;contain-intrinsic-height:auto calc(var(--rh) * var(--n) + 44px);
+  .hoja,.anual{--mut:#18202f;color:#18202f;font-weight:500;--rh:clamp(15px,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--nmax,var(--n))),22px);width:var(--cw);content-visibility:auto;contain-intrinsic-height:auto calc(var(--rh) * var(--n) + 44px);
     border:1px solid #64748b;border-radius:6px;font-size:min(13px,calc(var(--rh) * .72));font-variant-numeric:tabular-nums;background:var(--panel)}
   /* cantidad y retorno: lo justo para 999,99; el resto para concepto y descripción */
   .hoja>*{--cols:minmax(0,151fr) 58px minmax(0,135fr) 58px;--px:6px}
@@ -377,7 +377,6 @@ function render(){
 /* ---------- GASTOS: lienzo de meses ---------- */
 // Cada mes es una hoja como la del Excel: fijos arriba, tabla editable debajo y total al pie.
 // Las filas se guardan solas al salir de la celda.
-const FILAS = 26;   // el mes con más conceptos (marzo 2023)
 const lienzo = () => $('#vMes .lienzo');
 const campo = (f, c) => f.querySelector('.' + c);
 function filaHTML(m){
@@ -432,15 +431,16 @@ async function renderMes(){
   catch (e){ if (state.vista === 'Mes') $('#vMes').innerHTML = `<p class="empty">No se han podido cargar los gastos. Vuelve a entrar cuando tengas conexión.<br>${esc(e.message)}</p>`; return; }
   if (state.vista !== 'Mes') return;
   const anios = state.anios, tope = mesTope();
-  let html = '';
+  let html = '', nmax = 0;
   for (let m = 1; m <= 12; m++){
     const meses = anios.map(y => `${y}-${String(m).padStart(2,'0')}`), hs = meses.map(k => datosMes(state.cache[+k.slice(0,4)], k));
-    const filas = Math.max(FILAS, ...hs.map((h, i) => meses[i] > tope ? 0 : h.movs.length + (meses[i] >= hoy().slice(0,7) ? 1 : 0)));
+    const filas = Math.max(1, ...hs.map((h, i) => meses[i] > tope ? 0 : h.movs.length + (meses[i] >= hoy().slice(0,7) ? 1 : 0)));
+    nmax = Math.max(nmax, filas);
     html += meses.map((k, i) => k > tope ? '<div></div>' : hojaHTML(k, hs[i], filas)).join('');
   }
   html += anios.map(y => `<section class="anual" data-anio="${y}"><h2>Total ${y}</h2><div class="tot3">
     <div><small>Ingresos</small><b class="aIngreso"></b></div><div><small>Gastos</small><b class="aGasto"></b></div><div><small>Ahorro</small><b class="aAhorro"></b></div></div></section>`).join('');
-  $('#vMes').innerHTML = `<div class="lienzo"><div class="meses" style="grid-template-columns:repeat(${anios.length},var(--cw))">${html}</div></div>`;
+  $('#vMes').innerHTML = `<div class="lienzo"><div class="meses" style="grid-template-columns:repeat(${anios.length},var(--cw));--nmax:${nmax + GRUPOS.length + 1}">${html}</div></div>`;
   document.querySelectorAll('.hoja').forEach(pintarTotales);
   eventosLienzo(lienzo());
   const mes = state.mes; irA(mes);

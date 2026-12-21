@@ -84,6 +84,16 @@
   .tabbar button{flex:1;background:none;border:0;padding:10px 0 12px;font-size:13px;color:var(--mut)}
   .tabbar button b{display:block;font-size:18px;line-height:1.2}
   .tabbar button.on{color:var(--acc)}
+  .fx{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px}
+  .fx table{border-collapse:collapse;font-size:13px;min-width:100%}
+  .fx th{font-size:11px;color:var(--mut);font-weight:600;padding:4px 2px;text-align:center}
+  .fx td{padding:1px;border-bottom:1px solid var(--line)}
+  .fx td:first-child,.fx th:first-child{position:sticky;left:0;background:var(--panel);text-align:left;padding-right:6px;white-space:nowrap;font-weight:600;z-index:1}
+  .fx input{width:52px;padding:6px 2px;text-align:right;font-family:var(--mono);font-size:12px;background:transparent;border:1px solid transparent;border-radius:6px;outline:none}
+  .fx input:focus{border-color:var(--acc);background:var(--panel2)}
+  .fx td.n{font-family:var(--mono);text-align:right;padding:0 4px;color:var(--mut);white-space:nowrap}
+  .fx tr.tot td{font-weight:700;color:var(--txt);border-bottom:0;font-family:var(--mono);text-align:right;padding:6px 4px}
+  .fx tr.tot td:first-child{font-family:inherit;text-align:left}
   .toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
   .toast.show{opacity:1}
 </style>
@@ -110,12 +120,14 @@
       <button class="icon" id="btnMas" title="Más">⋯</button>
     </div>
     <div id="vMes"></div>
+    <div id="vFijos" class="hidden"></div>
     <div id="vResumen" class="hidden"></div>
     <div id="vAhorro" class="hidden"></div>
     <div id="vMas" class="hidden"></div>
   </div>
   <nav class="tabbar">
     <button data-v="Mes" class="on"><b>📅</b>Mes</button>
+    <button data-v="Fijos"><b>🧾</b>Fijos</button>
     <button data-v="Resumen"><b>📊</b>Resumen</button>
     <button data-v="Ahorro"><b>🐷</b>Ahorro</button>
   </nav>
@@ -177,17 +189,18 @@ $('#btnMas').onclick = () => { state.vista = state.vista === 'Mas' ? 'Mes' : 'Ma
 $('#prev').onclick = () => mover(-1);
 $('#next').onclick = () => mover(1);
 function mover(d){
-  if (state.vista === 'Resumen') state.anio += d;
+  if (state.vista === 'Resumen' || state.vista === 'Fijos') state.anio += d;
   else { const [y,m] = state.mes.split('-').map(Number); const t = new Date(y, m-1+d, 1); state.mes = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; }
   state.editId = null; render();
 }
 function render(){
-  ['Mes','Resumen','Ahorro','Mas'].forEach(v => $('#v'+v).classList.toggle('hidden', v !== state.vista));
+  ['Mes','Fijos','Resumen','Ahorro','Mas'].forEach(v => $('#v'+v).classList.toggle('hidden', v !== state.vista));
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.v === state.vista));
-  const nav = state.vista === 'Mes' || state.vista === 'Resumen';
+  const nav = ['Mes','Fijos','Resumen'].includes(state.vista);
   $('.nav').style.visibility = nav ? 'visible' : 'hidden';
   if (state.vista === 'Mes'){ const [y,m] = state.mes.split('-'); $('#titulo').textContent = `${MESES[m-1]} ${y}`; return renderMes(); }
   if (state.vista === 'Resumen'){ $('#titulo').textContent = state.anio; return renderResumen(); }
+  if (state.vista === 'Fijos'){ $('#titulo').textContent = 'Fijos ' + state.anio; return renderFijos(); }
   if (state.vista === 'Ahorro') return renderAhorro();
   renderMas();
 }
@@ -328,6 +341,56 @@ function graficaBarras(filas){
   return `<svg viewBox="0 0 ${W} ${H}">${s}</svg><div style="font-size:12px;color:var(--mut);margin-top:4px"><span style="color:#2fbf71">■</span> Ingreso &nbsp; <span style="color:#4f8cff">■</span> Gastado</div>`;
 }
 
+/* ---------- FIJOS (concepto × mes) ---------- */
+// Tabla como TABLA_GASTOS.xlsx: recibos y gastos que se repiten cada mes. Se edita celda a celda.
+const INI = ['E','F','M','A','M','J','J','A','S','O','N','D'];
+async function renderFijos(){
+  const y = state.anio;
+  let { data, error } = await sb.from('gastos_fijos').select('*').gte('mes', `${y}-01-01`).lte('mes', `${y}-12-01`);
+  if (error) return toast('Error: ' + error.message);
+  if (y !== state.anio || state.vista !== 'Fijos') return;
+  let nuevo = false;
+  if (!data.length){
+    // Año vacío: copiar los conceptos del año anterior (sin importes)
+    const r = await sb.from('gastos_fijos').select('concepto, orden').gte('mes', `${y-1}-01-01`).lte('mes', `${y-1}-12-01`);
+    data = []; const vistos = new Set();
+    (r.data || []).sort((a,b) => a.orden - b.orden).forEach(x => { if (!vistos.has(x.concepto)){ vistos.add(x.concepto); data.push({ concepto: x.concepto, orden: x.orden, mes: null, importe: 0 }); } });
+    nuevo = true;
+  }
+  const ord = {}; data.forEach(x => { ord[x.concepto] = Math.min(ord[x.concepto] ?? 1e9, x.orden); });
+  (state.fijosExtra?.[y] || []).forEach((c, i) => { if (!(c in ord)) ord[c] = 1000 + i; });
+  const conc = Object.keys(ord).sort((a,b) => ord[a] - ord[b] || a.localeCompare(b));
+  const val = {}; data.forEach(x => { if (x.mes) val[x.concepto + '|' + (+x.mes.slice(5,7) - 1)] = Number(x.importe); });
+  const totMes = INI.map((_, m) => conc.reduce((a,c) => a + (val[c+'|'+m] || 0), 0));
+  const mesesCon = totMes.filter(v => v).length || 1;
+  const fmtIn = v => v ? String(v).replace('.',',') : '';
+  $('#vFijos').innerHTML = `
+    <div class="card">
+      ${nuevo && conc.length ? `<p style="font-size:13px;color:var(--mut);margin:0 0 8px">Año nuevo: conceptos copiados de ${y-1}. Rellena los importes.</p>` : ''}
+      ${conc.length ? `<div class="fx"><table>
+        <tr><th>Concepto</th>${INI.map(i => `<th>${i}</th>`).join('')}<th>Total</th><th>Media</th></tr>
+        ${conc.map(c => { const t = INI.reduce((a,_,m) => a + (val[c+'|'+m] || 0), 0);
+          return `<tr><td>${esc(c)}</td>${INI.map((_, m) => `<td><input inputmode="decimal" data-c="${esc(c)}" data-m="${m}" data-o="${ord[c]}" value="${fmtIn(val[c+'|'+m])}"></td>`).join('')}<td class="n">${eur0(t)}</td><td class="n">${eur0(t / 12)}</td></tr>`; }).join('')}
+        <tr class="tot"><td>Total</td>${totMes.map(v => `<td>${v ? eur0(v) : ''}</td>`).join('')}<td>${eur0(totMes.reduce((a,b) => a+b, 0))}</td><td>${eur0(totMes.reduce((a,b) => a+b, 0) / mesesCon)}</td></tr>
+      </table></div>` : '<p class="empty">No hay gastos fijos este año.</p>'}
+      <div class="r" style="display:flex;gap:8px;margin-top:10px">
+        <input class="in" id="nuevoFijo" placeholder="Nuevo concepto (ej. LUZ)">
+        <button class="btn" id="addFijo">Añadir</button>
+      </div>
+    </div>`;
+  $('#addFijo').onclick = () => {
+    const c = $('#nuevoFijo').value.trim().toUpperCase(); if (!c) return;
+    state.fijosExtra ??= {}; (state.fijosExtra[y] ??= []).push(c); renderFijos();
+  };
+  $('#vFijos').querySelectorAll('.fx input').forEach(inp => inp.onchange = async () => {
+    const v = numIn(inp.value), mes = `${y}-${String(+inp.dataset.m + 1).padStart(2,'0')}-01`, concepto = inp.dataset.c;
+    const r = v ? await sb.from('gastos_fijos').upsert({ mes, concepto, importe: v, orden: Math.min(+inp.dataset.o, 999) }, { onConflict: 'user_id,mes,concepto' })
+                : await sb.from('gastos_fijos').delete().match({ mes, concepto });
+    if (r.error) return toast('Error: ' + r.error.message);
+    renderFijos();
+  });
+}
+
 /* ---------- AHORRO ---------- */
 // Cada día apuntas el dinero que te queda y el prepago (cosas compradas a futuro aún sin gastar).
 async function renderAhorro(){
@@ -384,7 +447,7 @@ function renderMas(){
   $('#titulo').textContent = '';
   $('#vMas').innerHTML = `
     <div class="card"><h3>Importar datos</h3>
-      <p style="font-size:14px;color:var(--mut);margin:0 0 10px">Carga el archivo <b>gastos-importar.json</b> con lo que tenías en el Excel. Solo hay que hacerlo una vez.</p>
+      <p style="font-size:14px;color:var(--mut);margin:0 0 10px">Carga el archivo <b>gastos-importar.json</b> con lo que tenías en los Excel (gastos, ingresos y gastos fijos). Solo hay que hacerlo una vez.</p>
       <input type="file" id="impFile" accept=".json,application/json" class="in">
       <div class="msg" id="impMsg" style="color:var(--mut)"></div>
     </div>
@@ -407,8 +470,13 @@ async function importar(ev){
     r = await sb.from('gastos_mov').insert(filas.slice(i, i + 500));
     if (r.error) return msg('Error: ' + r.error.message);
   }
+  if (j.fijos?.length){
+    msg('Importando gastos fijos…');
+    r = await sb.from('gastos_fijos').upsert(j.fijos.map(([mes, concepto, importe, orden]) => ({ mes, concepto, importe, orden })), { onConflict: 'user_id,mes,concepto' });
+    if (r.error) return msg('Error: ' + r.error.message);
+  }
   state.cache = {}; conceptos = null;
-  msg(`Listo: ${filas.length} gastos y ${j.ingresos.length} meses de ingresos.`);
+  msg(`Listo: ${filas.length} gastos, ${j.ingresos.length} meses de ingresos y ${j.fijos?.length || 0} importes fijos.`);
 }
 
 /* ---------- PWA ---------- */

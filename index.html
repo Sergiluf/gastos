@@ -71,8 +71,8 @@
   @media (max-width:699px){ .lienzo{scroll-snap-type:x mandatory} .hoja{scroll-snap-align:start} }
   .hoja{--rh:clamp(15px,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),21px);width:var(--cw);content-visibility:auto;contain-intrinsic-height:auto calc(var(--rh) * var(--n) + 44px);
     border:1px solid #64748b;border-radius:6px;font-size:min(13px,calc(var(--rh) * .72));font-variant-numeric:tabular-nums;background:var(--panel)}
-  /* anchos de las columnas del Excel: 151 · 76 · 114 · 61 px */
-  .hoja>*{--cols:minmax(0,151fr) minmax(0,76fr) minmax(0,114fr) minmax(0,61fr);--px:6px}
+  /* cantidad y retorno: lo justo para 999,99; el resto para concepto y descripción */
+  .hoja>*{--cols:minmax(0,151fr) 58px minmax(0,135fr) 58px;--px:6px}
   .hoja h2{margin:0;height:var(--rh);line-height:var(--rh);font-size:1.08em;text-align:center;background:var(--band);border-radius:5px 5px 0 0;cursor:grab}
   .hoja.actual h2{background:var(--acc);color:#fff}
   .fijo summary,.fijo div,.fila{display:grid;grid-template-columns:var(--cols);align-items:center;height:var(--rh);border-bottom:1px solid var(--line)}
@@ -103,8 +103,11 @@
   .tot3 b,.tot3 input{display:block;margin:0 auto;height:22px;line-height:22px;font-size:16px;font-weight:700}
   .tot3 input{width:100px;text-align:center;border:1px solid #c3d0ec;border-radius:6px;background:#fff;padding:0 4px;outline:none;line-height:normal}
   .tot3 input:focus{border-color:var(--acc)}
+  .hoja .fijo summary>.n,.hoja .fijo div>.n,.hoja .fila .n{padding:0 4px}
+  .hoja .fila.cab .n{font-size:11px}
+  .hoja .fijo span,.hoja .con{text-transform:uppercase}
   .hoja .fijo summary>:first-child,.hoja .fila.cab>:first-child,.hoja .fila .con{padding-left:10px}
-  @media (max-width:440px){ .hoja .fila.cab{font-size:.85em} .hoja .fila.cab>*+*{padding:0 5px} }
+  @media (max-width:440px){ .hoja .fila.cab{font-size:.85em} }
   .fila>*{grid-row:1} .fila>:nth-child(1){grid-column:1} .fila>:nth-child(2){grid-column:2} .fila>:nth-child(3){grid-column:3} .fila>:nth-child(4){grid-column:4}
   .empty{text-align:center;color:var(--mut);padding:24px 10px}
   h3{font-size:14px;margin:0 0 8px;color:var(--mut);font-weight:600}
@@ -314,7 +317,7 @@ function hojaHTML(mes, h, filas){
     <h2>${MESES[m-1]} ${y}</h2>
     <div class="fila cab"><span>Concepto</span><span class="n">Cantidad</span><span class="des">Descripción</span><span class="n">Retorno</span></div>
     <div>${GRUPOS.map(g => { const l = h.fijos.filter(f => f.g === g), t = l.reduce((a,f) => a + f.v, 0), det = l.filter(f => f.c);
-      return `<details class="fijo${det.length ? ' con' : ''}${t ? '' : ' cero'}"><summary tabindex="-1"><span>${g[0] + g.slice(1).toLowerCase()}</span><b class="n">${eur(t)}</b><i></i><i></i></summary>${det.map(f => `<div><span>${esc(f.c)}</span><span class="n">${eur(f.v)}</span><i></i><i></i></div>`).join('')}</details>`; }).join('')}</div>
+      return `<details class="fijo${det.length ? ' con' : ''}${t ? '' : ' cero'}"><summary tabindex="-1"><span>${g}</span><b class="n">${eur(t)}</b><i></i><i></i></summary>${det.map(f => `<div><span>${esc(f.c)}</span><span class="n">${eur(f.v)}</span><i></i><i></i></div>`).join('')}</details>`; }).join('')}</div>
     <div class="filas">${h.movs.map(filaHTML).join('')}${filaHTML().repeat(filas - h.movs.length)}</div>
     <div class="tot3">
       <div><small>Total</small><b class="tTotal"></b></div>

@@ -117,6 +117,7 @@
   .fr.meses-f>:first-child{background:#334155}
   .mas{border:0;background:var(--c);color:#fff;border-radius:5px;margin-left:6px;padding:0 6px;font:inherit;line-height:calc(var(--rh) - 6px);cursor:pointer;text-transform:none}
   .fr .ft{font-weight:700}
+  .fh .fr>*:nth-child(14){margin-left:8px;border-left:0;box-shadow:-8px 0 0 var(--panel)}
   .fr.suma{margin-top:6px;border:2px solid #334155;background:var(--band);font-weight:700;border-radius:10px}
   .fr.suma>:first-child{background:var(--band)}
   .fr.suma>*{line-height:calc(var(--rh) - 4px)}
@@ -623,7 +624,7 @@ function panelFijos(y){
       sec.t ? `<div class="fr sub"><span>${sec.t}${sec.mas ? '<button type="button" class="mas" title="Añadir concepto">+</button>' : ''}</span>${celdasSuma()}</div>` : ''}</div>`;
   }).join('');
   return `<section class="fh" data-y="${y}" style="--n:${n}">
-    <div class="fr meses-f"><span>Concepto</span>${INI.map(i => `<span>${i}</span>`).join('')}<span>TOTAL</span><span>MEDIA</span></div>
+    <div class="fr meses-f"><span></span>${INI.map(i => `<span>${i}</span>`).join('')}<span>TOTAL</span><span>MEDIA</span></div>
     ${secciones}
     <div class="fr suma"><span>Total ${y}</span>${celdasSuma()}</div>
   </section>`;

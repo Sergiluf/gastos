@@ -269,7 +269,7 @@
 .fnotas>:first-child{border:0;background:transparent}
 .fnotas>:nth-child(2){border-radius:8px 0 0 8px}
 .fnotas>:last-child{border-right-width:1px;border-radius:0 8px 8px 0}
-.fnotas textarea{width:100%;height:100%;margin:0;resize:none;outline:none;padding:3px 3px;font:inherit;font-size:11.5px;line-height:1.35;color:#18202f;text-align:left}
+.fnotas textarea{width:100%;height:100%;margin:0;resize:none;overflow:hidden;outline:none;padding:3px 3px;font:inherit;font-size:11.5px;line-height:1.35;color:#18202f;text-align:left}
 .fnotas textarea:focus{background:#eaf1ff}
 
 </style>
@@ -815,6 +815,14 @@ async function renderFijos(){
   const L = caja.querySelector('.lienzo'), panel = L.querySelector('.fh');
   totalesFijos(panel);
   notas.filter(x => x.anio === y).forEach(x => { const i = panel.querySelector(`.nt[data-o="${x.orden}"]`); if (i) i.value = x.texto; });
+  // Las casillas de notas crecen con su contenido: sin barra de desplazamiento.
+  const cajaNotas = panel.querySelector('.fnotas');
+  const ajustar = () => {
+    cajaNotas.style.height = '';
+    const alto = Math.max(...[...cajaNotas.querySelectorAll('textarea')].map(t => t.scrollHeight + 3));
+    if (alto > cajaNotas.offsetHeight) cajaNotas.style.height = alto + 'px';
+  };
+  ajustar(); cajaNotas.addEventListener('input', ajustar);
   state.cache[y].fijos.filter(f => f.negrita).forEach(f => panel.querySelector(`.fila-f[data-c="${CSS.escape(f.concepto)}"] .v[data-m="${+f.mes.slice(5,7) - 1}"]`)?.classList.add('b'));
   L.querySelector('.fsel').addEventListener('click', e => { const a = +e.target.dataset.a; if (a){ state.anioFijos = a; renderFijos(); } });
   L.addEventListener('change', e => {

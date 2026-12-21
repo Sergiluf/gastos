@@ -252,6 +252,12 @@
   .al input:first-child{background:#cfdefc;text-align:left;padding-left:10px;text-transform:uppercase}
   @media (max-width:900px){.ah{display:block;height:auto}.at .ar[data-d]{flex:none;height:22px}.ah>div+div{margin-top:14px}.agraf{height:240px;flex:none}}
   input.b,.fh .fr input.b,.ah .ar input.b,.fila input.b{font-weight:800}
+  /* Ahorro: días y totales sin negrita; selección y arrastre como en Excel */
+  .ah .ar[data-d]>:first-child,.ah .ar[data-d]>:last-child{font-weight:500}
+  .at{position:relative}
+  .ah .ar input.sel{background:#bcd3ff}
+  .ah .ar input.prev{box-shadow:inset 0 0 0 1px var(--acc);background:#dbe8ff}
+  .asa{position:absolute;width:9px;height:9px;background:var(--acc);border:1px solid #fff;cursor:crosshair;z-index:2}
 </style>
 </head>
 <body>
@@ -921,6 +927,7 @@ function pintarAhorro(){
     const fila = t.closest('.ar, [data-l]'), sig = fila?.nextElementSibling?.children[[...fila.children].indexOf(t)];
     if (sig) sig.focus(); else t.blur();
   });
+  arrastreAhorro(A);
   totalesAhorro();
 }
 async function ponerSaldo(fecha, cambios){
@@ -944,6 +951,67 @@ async function guardarSaldo(inp){
   } else await ponerSaldo(fecha, cambios);
   document.querySelectorAll(`#vAhorro input[data-f="${fecha}"]`).forEach(i => i.value = num0(ah.saldos[fecha]?.[i.dataset.k]));
   inp.closest('.ar').classList.remove('err'); totalesAhorro();
+}
+// Seleccionar celdas de una columna arrastrando y tirar del cuadradito: continúa la serie (p. ej. de -25 en -25).
+function arrastreAhorro(A){
+  const at = A.querySelector('.at'), filas = [...at.querySelectorAll('.ar[data-d]')];
+  const celda = (i, k) => filas[i].querySelector(`input[data-k="${k}"]:not(:disabled)`);
+  const indice = e => filas.indexOf(e.target.closest?.('.ar[data-d]'));
+  const asa = document.createElement('div'); asa.className = 'asa'; asa.title = 'Arrastra para continuar la serie';
+  let sel = null, modo = null, hasta = 0;
+  const pintar = () => {
+    at.querySelectorAll('.sel, .prev').forEach(x => x.classList.remove('sel','prev'));
+    asa.remove();
+    if (!sel) return;
+    const a = Math.min(sel.ini, sel.fin), b = Math.max(sel.ini, sel.fin);
+    for (let i = a; i <= b; i++) if (b > a) celda(i, sel.k).classList.add('sel');
+    for (let i = b + 1; modo === 'serie' && i <= hasta; i++) celda(i, sel.k).classList.add('prev');
+    const u = celda(b, sel.k), r = u.getBoundingClientRect(), o = at.getBoundingClientRect();
+    asa.style.left = (r.right - o.left - 6) + 'px'; asa.style.top = (r.bottom - o.top - 5) + 'px';
+    at.appendChild(asa);
+  };
+  const soltar = () => {
+    const m = modo; modo = null;
+    if (m === 'serie') rellenar();
+    pintar();
+  };
+  at.addEventListener('mousedown', e => {
+    if (e.button) return;
+    if (e.target === asa){ e.preventDefault(); document.activeElement.blur(); modo = 'serie'; hasta = Math.max(sel.ini, sel.fin); }
+    else if (e.target.matches('.ar[data-d] input:not(:disabled)')){
+      const i = indice(e), k = e.target.dataset.k;
+      if (e.shiftKey && sel?.k === k){ e.preventDefault(); sel.fin = i; } else sel = { k, ini: i, fin: i };
+      modo = 'sel';
+      // sin el comportamiento nativo, que arrastraba el texto de una celda a otra
+      e.preventDefault(); e.target.focus(); e.target.select();
+    } else return;
+    addEventListener('mouseup', soltar, { once: true });
+    pintar();
+  });
+  at.addEventListener('mouseover', e => {
+    const i = indice(e); if (!modo || i < 0) return;
+    if (modo === 'sel' && i !== sel.fin){ sel.fin = i; document.activeElement.blur(); getSelection().removeAllRanges(); pintar(); }
+    else if (modo === 'serie'){ hasta = Math.max(i, sel.ini, sel.fin); pintar(); }
+  });
+  function rellenar(){
+    const a = Math.min(sel.ini, sel.fin), b = Math.max(sel.ini, sel.fin), k = sel.k, fin = hasta;
+    if (fin <= b) return;
+    const vals = [];
+    for (let i = a; i <= b; i++) vals.push(numIn(celda(i, k).value));
+    if (vals.some(v => v == null)) return toast('Las celdas seleccionadas tienen que tener número');
+    const n = vals.length, paso = n > 1 ? (vals[n-1] - vals[0]) / (n - 1) : 0;
+    sel = { k, ini: a, fin };
+    encolar(at, async () => {
+      for (let i = b + 1; i <= fin; i++){
+        const inp = celda(i, k), fecha = inp.dataset.f, cambios = { [k]: Math.round((vals[n-1] + paso * (i - b)) * 100) / 100 };
+        // Día nuevo: igual que al teclear el dinero, se arrastra el último prepago conocido.
+        if (!ah.saldos[fecha] && k === 'dinero'){ const ant = Object.keys(ah.saldos).filter(x => x < fecha).sort().pop(); if (ant) cambios.prepago = Number(ah.saldos[ant].prepago); }
+        await ponerSaldo(fecha, cambios);
+        at.querySelectorAll(`input[data-f="${fecha}"]:not(:disabled)`).forEach(x => x.value = num0(ah.saldos[fecha][x.dataset.k]));
+      }
+      totalesAhorro();
+    });
+  }
 }
 async function guardarApartado(lista, orden, concepto, inp){
   const v = numIn(inp.value);

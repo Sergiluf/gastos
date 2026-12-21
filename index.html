@@ -1084,10 +1084,26 @@ addEventListener('resize', () => { if (state.vista === 'Ahorro' && ah && $('#vAh
 let hist = [];
 async function renderHist(){
   $('#titulo').textContent = '';
-  hist = await todas('gastos_historico', 'mes');
+  const [meses, saldos] = await Promise.all([todas('gastos_historico', 'mes'), todas('gastos_saldos', 'fecha')]);
+  hist = cerrarMeses(meses, saldos);
   if (state.vista !== 'Hist') return;
   $('#vHist').innerHTML = '<div class="hgraf"></div><div class="hgraf hbar"></div>';
   graficaHist();
+}
+// A partir del último mes guardado, cada mes ya terminado suma su total final de la pestaña Ahorro
+// (el de su último día apuntado, frente al mismo día del mes anterior) y abre el siguiente.
+function cerrarMeses(meses, saldos){
+  const h = [...meses]; if (!h.length) return h;
+  const dia = {}; for (const s of saldos) if (s.dinero != null) dia[s.fecha] = +s.dinero + +(s.prepago || 0);
+  const otroMes = (m, n) => { const d = new Date(Date.UTC(+m.slice(0,4), +m.slice(5,7) - 1 + n, 1)); return d.toISOString().slice(0,7); };
+  for (;;){
+    const ult = h[h.length - 1], m = ult.mes.slice(0,7);
+    if (m >= hoy().slice(0,7)) return h;
+    const fin = Object.keys(dia).filter(f => f.startsWith(m)).sort().pop(); if (!fin) return h;
+    const ant = otroMes(m, -1);
+    const antes = Object.keys(dia).filter(f => f.startsWith(ant) && f.slice(8) <= fin.slice(8)).sort().pop(); if (!antes) return h;
+    h.push({ mes: otroMes(m, 1) + '-01', total: +ult.total + dia[fin] - dia[antes] });
+  }
 }
 // Beneficio de cada mes: total del mes siguiente menos el suyo (como la fila de diferencias del Excel).
 function barrasHist(){

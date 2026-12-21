@@ -39,20 +39,13 @@
   .btn.full{width:100%}
   .msg{font-size:14px;color:var(--bad);min-height:20px;margin:6px 0}
 
-  .top{display:flex;align-items:center;justify-content:space-between;height:36px;margin-bottom:4px}
+  .top{display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:4px}
   .nav{display:flex;align-items:center;gap:14px}
   .nav>div{display:flex;align-items:center}
   .nav button{background:none;border:0;padding:2px 10px 5px;font-size:24px;line-height:1;color:var(--acc)}
   .nav .t{font-weight:700;font-size:17px;text-align:center}
   .nav #titulo{min-width:92px} .nav #anio{min-width:42px}
-  /* En la hoja, con ancho de sobra, las flechas de año van a los lados */
-  @media (min-width:900px){
-    .enHoja #navAnio button{position:fixed;top:calc(50% - 32px);width:40px;height:64px;padding:0 0 6px;font-size:34px;border:1px solid var(--line);border-radius:10px;background:var(--panel);z-index:10}
-    .enHoja #navAnio button:hover{background:var(--band)}
-    .enHoja #prevA{left:6px} .enHoja #nextA{right:6px}
-    .enHoja .wrap{padding-left:54px;padding-right:54px}
-  }
-  .icon{background:none;border:0;font-size:14px;padding:6px 4px;color:var(--mut)}
+  .enHoja .top{display:none}
 
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
@@ -71,18 +64,17 @@
      El alto de fila (--rh) hace que un mes de 15 gastos ocupe justo la pantalla. --n = filas del mes. */
   .enHoja{overflow:hidden}
   .enHoja .wrap{max-width:none}
-  .lienzo{height:calc(100dvh - 101px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;container-type:size;
-    --rh:clamp(20px,calc((100dvh - 176px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 21),34px)}
+  .lienzo{height:calc(100dvh - 61px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;container-type:size;
+    --rh:clamp(20px,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 21),25px)}
   .lienzo.moviendo{cursor:grabbing;user-select:none}
   .lienzo.moviendo *{cursor:grabbing!important}
-  .meses{display:grid;gap:14px;width:max-content;--cw:100cqw}
-  @media (min-width:700px){ .meses{--cw:calc((100cqw - 14px) / 2)} }
-  @media (min-width:1900px){ .meses{--cw:calc((100cqw - 28px) / 3)} }
+  .meses{display:grid;gap:16px;width:max-content;--cw:min(404px,100cqw)}
   @media (max-width:699px){ .lienzo{scroll-snap-type:x mandatory} .hoja{scroll-snap-align:start} }
-  .hoja{width:var(--cw);container-type:inline-size;content-visibility:auto;contain-intrinsic-height:auto calc(var(--rh) * var(--n) + 44px);
-    border:1px solid var(--line);border-radius:10px;font-size:14px;font-variant-numeric:tabular-nums;background:var(--panel)}
-  .hoja>*{--cols:minmax(0,1.3fr) 92px minmax(0,1.3fr) 84px 30px;--px:10px}
-  .hoja h2{margin:0;height:var(--rh);line-height:var(--rh);font-size:14px;text-align:center;background:var(--band);border-radius:9px 9px 0 0;cursor:grab}
+  .hoja{width:var(--cw);content-visibility:auto;contain-intrinsic-height:auto calc(var(--rh) * var(--n) + 44px);
+    border:1px solid #64748b;border-radius:6px;font-size:13px;font-variant-numeric:tabular-nums;background:var(--panel)}
+  /* anchos de las columnas del Excel: 151 · 76 · 114 · 61 px */
+  .hoja>*{--cols:minmax(0,151fr) minmax(0,76fr) minmax(0,114fr) minmax(0,61fr);--px:6px}
+  .hoja h2{margin:0;height:var(--rh);line-height:var(--rh);font-size:14px;text-align:center;background:var(--band);border-radius:5px 5px 0 0;cursor:grab}
   .hoja.actual h2{background:var(--acc);color:#fff}
   .fijo summary,.fijo div,.fila{display:grid;grid-template-columns:var(--cols);align-items:center;height:var(--rh);border-bottom:1px solid var(--line)}
   .hoja .n{text-align:right}
@@ -110,21 +102,17 @@
   .fila:not([data-id]) .x{visibility:hidden}
   .fila.err{background:#fdecec}
   .fila.cab{font-size:12px;font-weight:600;color:var(--mut);background:var(--panel2)}
-  .tot3{box-sizing:border-box;height:43px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--band);border-radius:0 0 9px 9px;padding:3px 0 4px;text-align:center}
+  .tot3{box-sizing:border-box;height:43px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--band);border-radius:0 0 5px 5px;padding:3px 0 4px;text-align:center}
   .tot3 small{display:block;font-size:11px;line-height:14px;color:var(--mut)}
   .tot3 b,.tot3 input{display:block;margin:0 auto;height:22px;line-height:22px;font-size:16px;font-weight:700}
   .tot3 input{width:100px;text-align:center;border:1px solid #c3d0ec;border-radius:6px;background:#fff;padding:0 4px;outline:none;line-height:normal}
   .tot3 input:focus{border-color:var(--acc)}
-  @container (max-width:560px){
-    .hoja>*{font-size:13px;--cols:minmax(0,1.35fr) 68px minmax(0,.9fr) 62px;--px:6px}
-    .hoja .fijo summary>:first-child,.fila.cab>:first-child,.fila .con{padding-left:10px}
-    .fila.cab{font-size:12px}
-    .fila.cab .x{display:none}
-    .fila>*{grid-row:1} .fila>:nth-child(1){grid-column:1} .fila>:nth-child(2){grid-column:2} .fila>:nth-child(3){grid-column:3} .fila>:nth-child(4){grid-column:4}
-    .fila>input,.fila>span{align-self:stretch} .fila.cab>span{line-height:var(--rh)}
-    .fila .x{display:none;grid-column:1;justify-self:end;z-index:1;width:30px;background:var(--panel)}
-    .fila[data-id].abierta .x{display:block;height:calc(100% - 6px);margin-right:3px}
-  }
+  .hoja .fijo summary>:first-child,.hoja .fila.cab>:first-child,.hoja .fila .con{padding-left:10px}
+  .fila.cab .x{display:none}
+  @media (max-width:440px){ .hoja .fila.cab{font-size:11px} .hoja .fila.cab>*+*{padding:0 5px} }
+  .fila>*{grid-row:1} .fila>:nth-child(1){grid-column:1} .fila>:nth-child(2){grid-column:2} .fila>:nth-child(3){grid-column:3} .fila>:nth-child(4){grid-column:4}
+  .fila .x{display:none;grid-column:1;justify-self:end;z-index:1;width:26px;background:var(--panel)}
+  .fila[data-id]:hover .x,.fila[data-id].abierta .x{display:block;height:calc(100% - 4px);margin-right:3px}
   .empty{text-align:center;color:var(--mut);padding:24px 10px}
   h3{font-size:14px;margin:0 0 8px;color:var(--mut);font-weight:600}
 
@@ -173,9 +161,7 @@
 <section id="app" class="hidden">
   <div class="wrap">
     <div class="top">
-      <span style="width:40px"></span>
-      <div class="nav"><div id="navMes"><button id="prev" aria-label="Mes anterior">‹</button><div class="t" id="titulo"></div><button id="next" aria-label="Mes siguiente">›</button></div><div id="navAnio"><button id="prevA" aria-label="Año anterior">‹</button><div class="t" id="anio"></div><button id="nextA" aria-label="Año siguiente">›</button></div></div>
-      <button class="icon" id="btnMas" title="Más">⋯</button>
+      <div class="nav"><div class="t" id="titulo"></div><div id="navAnio"><button id="prevA" aria-label="Año anterior">‹</button><div class="t" id="anio"></div><button id="nextA" aria-label="Año siguiente">›</button></div></div>
     </div>
     <div id="vMes"></div>
     <div id="vFijos" class="hidden"></div>
@@ -188,6 +174,7 @@
     <button data-v="Fijos"><b>🧾</b>Fijos</button>
     <button data-v="Resumen"><b>📊</b>Resumen</button>
     <button data-v="Ahorro"><b>🐷</b>Ahorro</button>
+    <button data-v="Mas"><b>⚙️</b>Más</button>
   </nav>
 </section>
 
@@ -295,26 +282,16 @@ function datosMes(d, mes){
 
 /* ---------- navegación ---------- */
 document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { state.vista = b.dataset.v; render(); });
-$('#btnMas').onclick = () => { state.vista = state.vista === 'Mas' ? 'Mes' : 'Mas'; render(); };
-$('#prev').onclick = () => mover(-1);
-$('#next').onclick = () => mover(1);
-$('#prevA').onclick = () => mover(-12);
-$('#nextA').onclick = () => mover(12);
-// d en meses; en la hoja desplaza el lienzo, en las vistas anuales cambia de año (±12)
-function mover(d){
-  if (state.vista !== 'Mes'){ state.anio += d / 12; return render(); }
-  const [y,m] = state.mes.split('-').map(Number), t = new Date(y, m-1+d, 1);
-  irA(`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`, true);
-}
+$('#prevA').onclick = () => { state.anio--; render(); };
+$('#nextA').onclick = () => { state.anio++; render(); };
 function render(){
   ['Mes','Fijos','Resumen','Ahorro','Mas'].forEach(v => $('#v'+v).classList.toggle('hidden', v !== state.vista));
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.v === state.vista));
   document.body.classList.toggle('enHoja', state.vista === 'Mes');
   const anual = ['Fijos','Resumen'].includes(state.vista);
-  $('#navMes').classList.toggle('hidden', anual);
-  $('#navMes').querySelectorAll('button').forEach(b => b.classList.toggle('hidden', state.vista !== 'Mes'));
-  $('#navAnio').classList.toggle('hidden', !anual && state.vista !== 'Mes');
-  if (state.vista === 'Mes'){ titular(); return renderMes(); }
+  $('#titulo').classList.toggle('hidden', anual);
+  $('#navAnio').classList.toggle('hidden', !anual);
+  if (state.vista === 'Mes') return renderMes();
   if (anual) $('#anio').textContent = state.anio;
   if (state.vista === 'Resumen') return renderResumen();
   if (state.vista === 'Fijos') return renderFijos();
@@ -328,7 +305,6 @@ function render(){
 const FILAS = 15;
 const lienzo = () => $('.lienzo');
 const campo = (f, c) => f.querySelector('.' + c);
-function titular(){ const [y,m] = state.mes.split('-'); $('#titulo').textContent = MESES[m-1]; $('#anio').textContent = y; }
 function filaHTML(m){
   return `<div class="fila"${m ? ` data-id="${m.id}"` : ''}>
     <input class="con" autocomplete="off" autocapitalize="characters" enterkeyhint="next" aria-label="Concepto" value="${esc(m?.concepto)}">
@@ -383,33 +359,32 @@ async function renderMes(){
   $('#vMes').innerHTML = `<div class="lienzo"><div class="meses" style="grid-template-columns:repeat(${anios.length},var(--cw))">${html}</div></div>`;
   document.querySelectorAll('.hoja').forEach(pintarTotales);
   eventosLienzo(lienzo());
-  irA(state.mes, false);
+  irA(state.mes);
 }
 
 /* desplazamiento: state.mes es el mes visible del año que queda más a la derecha (a su izquierda, el año pasado) */
 function columnas(){
   const L = lienzo(), h = L.querySelectorAll('.hoja'), paso = h[1].offsetLeft - h[0].offsetLeft;
-  return { L, paso, vis: Math.max(1, Math.round((L.clientWidth + 14) / paso)) };
+  return { L, paso, vis: Math.max(1, Math.floor((L.clientWidth + 17) / paso)) };
 }
-function irA(mes, suave){
+function irA(mes){
   const { L, paso, vis } = columnas(), A = state.anios;
   let col = A.indexOf(+mes.slice(0,4));
   if (col < 0){ if (+mes.slice(0,4) > A[A.length-1]) return; col = 0; }
   col = Math.max(col, vis - 1);
-  state.mes = A[col] + mes.slice(4); titular();
+  state.mes = A[col] + mes.slice(4);
   const h = L.querySelector(`.hoja[data-mes="${state.mes}"]`);
-  state.yendo = suave ? Date.now() + 700 : 0;
-  L.scrollTo({ left: (col - vis + 1) * paso, top: h.offsetTop - L.querySelector('.hoja').offsetTop, behavior: suave ? 'smooth' : 'instant' });
+  L.scrollTo({ left: (col - vis + 1) * paso, top: h.offsetTop - L.querySelector('.hoja').offsetTop, behavior: 'instant' });
 }
 function alDesplazar(){
-  if (!lienzo() || Date.now() < state.yendo) return;
+  if (!lienzo()) return;
   const { L, paso, vis } = columnas(), n = state.anios.length;
   const col = Math.min(n - 1, Math.round(L.scrollLeft / paso) + vis - 1);
   const hs = L.querySelectorAll('.hoja'), base = hs[0].offsetTop, y = L.scrollTop + L.clientHeight * .4;
   let m = 0; while (m < 11 && hs[(m + 1) * n].offsetTop - base <= y) m++;
-  state.mes = `${state.anios[col]}-${String(m + 1).padStart(2,'0')}`; titular();
+  state.mes = `${state.anios[col]}-${String(m + 1).padStart(2,'0')}`;
 }
-window.addEventListener('resize', () => { if (state.vista === 'Mes' && lienzo() && !lienzo().contains(document.activeElement)) irA(state.mes, false); });
+window.addEventListener('resize', () => { if (state.vista === 'Mes' && lienzo() && !lienzo().contains(document.activeElement)) irA(state.mes); });
 
 /* guardado. Los guardados de una misma fila van en cola: así no se crea dos veces si escribes rápido. */
 const encolar = (f, fn) => f._cola = (f._cola || Promise.resolve()).then(fn).catch(e => { f.classList.add('err'); toast('No se ha guardado: ' + e.message); });
@@ -495,7 +470,7 @@ function eventosLienzo(L){
     const mv = ev => {
       const dx = ev.clientX - a.x, dy = ev.clientY - a.y;
       if (!movido && Math.hypot(dx, dy) < 5) return;
-      movido = true; state.yendo = 0; L.classList.add('moviendo');
+      movido = true; L.classList.add('moviendo');
       L.scrollTo({ left: a.l - dx, top: a.t - dy, behavior: 'instant' });
     };
     window.addEventListener('mousemove', mv);

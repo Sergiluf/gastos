@@ -317,8 +317,8 @@ function hojaHTML(mes, h, filas){
       return `<details class="fijo${det.length ? ' con' : ''}${t ? '' : ' cero'}"><summary tabindex="-1"><span>${g}</span><b class="n">${eur(t)}</b><i></i><i></i></summary>${det.map(f => `<div><span>${esc(f.c)}</span><span class="n">${eur(f.v)}</span><i></i><i></i></div>`).join('')}</details>`; }).join('')}</div>
     <div class="filas">${h.movs.map(filaHTML).join('')}${filaHTML().repeat(filas - h.movs.length)}</div>
     <div class="tot3">
-      <div><small>Total</small><b class="tTotal"></b></div>
-      <div><small>Ingreso</small><input class="ingreso" inputmode="decimal" autocomplete="off" aria-label="Ingreso del mes" placeholder="—"></div>
+      <div><small>Ingresos</small><input class="ingreso" inputmode="decimal" autocomplete="off" aria-label="Ingreso del mes" placeholder="—"></div>
+      <div><small>Gastos</small><b class="tTotal"></b></div>
       <div><small>Ahorro</small><b class="tAhorro"></b></div>
     </div>
   </section>`;
@@ -360,7 +360,7 @@ async function renderMes(){
     html += meses.map((k, i) => k > tope ? '<div></div>' : hojaHTML(k, hs[i], filas)).join('');
   }
   html += anios.map(y => `<section class="anual" data-anio="${y}"><h2>Total ${y}</h2><div class="tot3">
-    <div><small>Gastado</small><b class="aGasto"></b></div><div><small>Ingresos</small><b class="aIngreso"></b></div><div><small>Ahorro</small><b class="aAhorro"></b></div></div></section>`).join('');
+    <div><small>Ingresos</small><b class="aIngreso"></b></div><div><small>Gastos</small><b class="aGasto"></b></div><div><small>Ahorro</small><b class="aAhorro"></b></div></div></section>`).join('');
   $('#vMes').innerHTML = `<div class="lienzo"><div class="meses" style="grid-template-columns:repeat(${anios.length},var(--cw))">${html}</div></div>`;
   document.querySelectorAll('.hoja').forEach(pintarTotales);
   eventosLienzo(lienzo());

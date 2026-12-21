@@ -58,48 +58,46 @@
   .form .dia{flex:0 0 140px}
   .form label{font-size:11px;color:var(--mut)}
 
-  .hoja{border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(27,35,51,.06);margin-bottom:12px}
-  .band{display:flex;align-items:center;gap:10px;background:var(--band);padding:9px 12px;font-weight:700;font-size:14px}
-  .hoja>.band:first-child{border-radius:13px 13px 0 0}
-  .band .s{margin-left:auto;font-family:var(--mono)}
-  .band button{background:none;border:0;padding:2px 0;font-size:13px;font-weight:600;color:var(--acc)}
-  .fijo summary{display:flex;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:15px;list-style:none}
+  /* Hoja del mes: todas las filas comparten las mismas columnas, para que títulos e importes queden alineados. */
+  .hoja{--cols:minmax(0,1.3fr) 110px minmax(0,1.3fr) 110px 34px;border:1px solid var(--line);border-radius:12px;font-size:15px;font-variant-numeric:tabular-nums;margin-bottom:12px}
+  .band,.fijo summary,.fijo div,.fila{display:grid;grid-template-columns:var(--cols);align-items:center;border-bottom:1px solid var(--line)}
+  .hoja .n{text-align:right}
+  .hoja .band>*,.hoja .fijo summary>*,.hoja .fijo div>*,.fila.cab>*,.fila input{padding:0 12px;min-width:0}
+  .band{background:var(--band);font-weight:700;min-height:40px}
+  .hoja>.band:first-child{border-radius:11px 11px 0 0}
+  .band button{grid-column:3;justify-self:start;background:none;border:0;font-size:14px;font-weight:600;color:var(--acc)}
+  .fijo summary{min-height:36px;list-style:none}
   .fijo summary::-webkit-details-marker{display:none}
   .fijo.con summary{cursor:pointer}
   .fijo.con summary span::after{content:'›';display:inline-block;margin-left:8px;color:var(--mut);transition:transform .15s}
   .fijo.con[open] summary span::after{transform:rotate(90deg)}
-  .fijo b{margin-left:auto;font-family:var(--mono);font-weight:600}
-  .fijo.cero b{color:var(--mut);font-weight:400}
-  .fijo div{display:flex;justify-content:space-between;padding:5px 12px 5px 26px;font-size:13px;color:var(--mut);background:var(--panel2);border-bottom:1px solid var(--line)}
-  .fijo div i{font-style:normal;font-family:var(--mono)}
-  .fila{display:grid;grid-template-columns:minmax(0,1.5fr) 96px minmax(0,1.5fr) 88px 30px;border-bottom:1px solid var(--line);align-items:stretch}
-  .fila>*+*{border-left:1px solid var(--line)}
-  .fila input{width:100%;min-width:0;border:0;background:transparent;outline:none;padding:9px 10px;font-size:15px;border-radius:0}
+  .fijo.cero b{color:var(--mut)}
+  .fijo b{font-weight:400}
+  .fijo div{min-height:30px;font-size:13px;color:var(--mut);background:var(--panel2)}
+  .hoja .fijo div>:first-child{padding-left:26px}
+  .fila input{width:100%;height:36px;border:0;background:transparent;outline:none;border-radius:0}
   .fila input::placeholder{color:transparent}
   .fila.abierta input::placeholder{color:#a5adbb}
   .fila input:focus{box-shadow:inset 0 0 0 2px var(--acc)}
-  .fila .n{font-family:var(--mono);text-align:right}
   .fila .ret{color:var(--ok)}
-  .fila .con{font-weight:500}
-  .fila .x{border:0;border-left:0;background:none;color:var(--mut);font-size:16px;padding:0;opacity:0}
+  .fila .des{color:var(--mut)}
+  .fila .x{border:0;background:none;color:var(--mut);font-size:15px;padding:0;height:36px;opacity:0}
   .fila[data-id]:hover .x,.fila[data-id]:focus-within .x,.fila .x:focus{opacity:1}
   .fila:not([data-id]) .x{visibility:hidden}
   .fila.err{background:#fdecec}
-  .fila.cab{font-size:12px;font-weight:600;color:var(--mut);background:var(--panel2)}
-  .fila.cab span{padding:5px 10px}
-  .fila.cab .n{font-family:inherit}
-  .tot3{position:sticky;bottom:calc(63px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);background:var(--band);border-radius:0 0 13px 13px;padding:9px 4px;text-align:center;z-index:5;box-shadow:0 -1px 0 var(--line)}
-  .tot3 small{display:block;font-size:12px;color:var(--mut)}
-  .tot3 b,.tot3 input{font-family:var(--mono);font-size:17px;font-weight:700}
-  .tot3 input{width:92%;text-align:center;border:1px solid #c3d0ec;border-radius:8px;background:#fff;padding:1px 4px;outline:none}
+  .fila.cab{min-height:30px;font-size:13px;font-weight:600;color:var(--mut);background:var(--panel2)}
+  .tot3{position:sticky;bottom:calc(63px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);background:var(--band);border-radius:0 0 11px 11px;padding:9px 0;text-align:center;z-index:5}
+  .tot3 small{display:block;font-size:13px;color:var(--mut);margin-bottom:2px}
+  .tot3 b,.tot3 input{display:block;margin:0 auto;height:30px;line-height:30px;font-size:18px;font-weight:700}
+  .tot3 input{width:110px;max-width:92%;text-align:center;border:1px solid #c3d0ec;border-radius:8px;background:#fff;padding:0 4px;outline:none;line-height:normal}
   .tot3 input:focus{border-color:var(--acc)}
   @media (max-width:560px){
-    .fila{grid-template-columns:minmax(0,1fr) 88px 78px}
-    .fila input{font-size:14px;padding:9px 8px}
-    .fila input:first-child{padding-left:12px}
+    .hoja{--cols:minmax(0,1fr) 92px 84px;font-size:14px}
+    .hoja .n{padding-left:4px!important}
+    .band{grid-template-columns:minmax(0,1fr) 92px 84px}
     .fila .des,.fila .x{display:none}
-    .fila.condes .des,.fila.abierta .des{display:block;grid-column:1/4;grid-row:2;border-left:0;padding:0 44px 8px 12px;font-size:13px;color:var(--mut)}
-    .fila.abierta[data-id] .x{display:block;grid-column:3;grid-row:2;justify-self:end;width:40px;opacity:1;padding-bottom:6px}
+    .fila.condes .des,.fila.abierta .des{display:block;grid-column:1/4;grid-row:2;height:26px;padding:0 44px 8px 12px;font-size:13px}
+    .fila.abierta[data-id] .x{display:block;grid-column:3;grid-row:2;justify-self:end;width:40px;height:26px;opacity:1;padding-bottom:6px}
     .fila.cab .des,.fila.cab .x{display:none}
   }
   .empty{text-align:center;color:var(--mut);padding:24px 10px}
@@ -240,12 +238,6 @@ function datosMes(d, mes){
   const tf = fijos.reduce((a,f) => a + f.v, 0), tm = movs.reduce((a,m) => a + neto(m), 0);
   return { excel, fijos, movs, tf, tm, total: tf + tm };
 }
-let conceptos = null;
-async function cargarConceptos(){
-  const { data } = await sb.from('gastos_mov').select('concepto').order('fecha',{ascending:false}).limit(1500);
-  const c = {}; (data||[]).forEach(r => c[r.concepto] = (c[r.concepto]||0) + 1);
-  conceptos = Object.keys(c).sort((a,b) => c[b]-c[a]).slice(0,200);
-}
 
 /* ---------- navegación ---------- */
 document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { state.vista = b.dataset.v; render(); });
@@ -274,7 +266,7 @@ function render(){
 const FILAS = 15;
 function filaHTML(m){
   return `<div class="fila${m?.descripcion ? ' condes' : ''}"${m ? ` data-id="${m.id}"` : ''}>
-    <input class="con" list="dlCon" autocomplete="off" autocapitalize="characters" enterkeyhint="next" aria-label="Concepto" value="${esc(m?.concepto)}">
+    <input class="con" autocomplete="off" autocapitalize="characters" enterkeyhint="next" aria-label="Concepto" value="${esc(m?.concepto)}">
     <input class="n cant" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Cantidad" value="${m ? eur(m.cantidad) : ''}">
     <input class="des" autocomplete="off" enterkeyhint="next" aria-label="Descripción" placeholder="${m ? 'Descripción' : ''}" value="${esc(m?.descripcion)}">
     <input class="n ret" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Retorno" value="${m && Number(m.recupero) ? eur(m.recupero) : ''}">
@@ -284,32 +276,30 @@ function filaHTML(m){
 async function renderMes(){
   const mes = state.mes, y = +mes.slice(0,4);
   const d = await datosAnio(y);
-  if (!conceptos) await cargarConceptos();
   if (mes !== state.mes || state.vista !== 'Mes') return;
   if (d.error){ $('#vMes').innerHTML = '<p class="empty">No se han podido cargar los gastos. Vuelve a entrar cuando tengas conexión.</p>'; return; }
   const h = datosMes(d, mes);
   const vacias = Math.max(FILAS - h.movs.length, 1);
   $('#vMes').innerHTML = `
     <div class="hoja">
-      <div class="band">Recibos y gastos fijos ${h.excel ? '' : '<button id="irFijos">Editar</button>'}<span class="s">${eur(h.tf)}</span></div>
+      <div class="band"><span>Gastos fijos</span><span class="n">${eur(h.tf)}</span>${h.excel ? '' : '<button id="irFijos">Editar</button>'}</div>
       ${GRUPOS.map(g => { const l = h.fijos.filter(f => f.g === g), t = l.reduce((a,f) => a + f.v, 0), det = l.filter(f => f.c);
-        return `<details class="fijo${det.length ? ' con' : ''}${t ? '' : ' cero'}"><summary${det.length ? '' : ' tabindex="-1"'}><span>${g[0] + g.slice(1).toLowerCase()}</span><b>${eur(t)}</b></summary>${det.map(f => `<div>${esc(f.c)}<i>${eur(f.v)}</i></div>`).join('')}</details>`; }).join('')}
-      <div class="band">Gastos del mes<span class="s" id="tMovs"></span></div>
+        return `<details class="fijo${det.length ? ' con' : ''}${t ? '' : ' cero'}"><summary${det.length ? '' : ' tabindex="-1"'}><span>${g[0] + g.slice(1).toLowerCase()}</span><b class="n">${eur(t)}</b></summary>${det.map(f => `<div><span>${esc(f.c)}</span><span class="n">${eur(f.v)}</span></div>`).join('')}</details>`; }).join('')}
+      <div class="band"><span>Gastos del mes</span><span class="n" id="tMovs"></span></div>
       <div class="fila cab"><span>Concepto</span><span class="n">Cantidad</span><span class="des">Descripción</span><span class="n">Retorno</span><span class="x"></span></div>
       <div id="filas">${h.movs.map(filaHTML).join('')}${filaHTML().repeat(vacias)}</div>
       <div class="tot3">
         <div><small>Total</small><b id="tTotal"></b></div>
         <div><small>Ingreso</small><input id="ingreso" inputmode="decimal" autocomplete="off" aria-label="Ingreso del mes" placeholder="—"></div>
-        <div><small>Sobra</small><b id="tSobra"></b></div>
+        <div><small>Ahorro</small><b id="tAhorro"></b></div>
       </div>
-      <datalist id="dlCon">${conceptos.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
     </div>`;
   const pintarTotales = () => {
-    const t = datosMes(d, mes), ing = d.ing[mes], sobra = (ing ?? 0) - t.total;
+    const t = datosMes(d, mes), ing = d.ing[mes], ahorro = (ing ?? 0) - t.total;
     $('#tMovs').textContent = eur(t.tm); $('#tTotal').textContent = eur(t.total);
     $('#ingreso').value = ing != null ? eur(ing) : '';
-    $('#tSobra').textContent = ing != null ? eur(sobra) : '—';
-    $('#tSobra').className = ing == null ? '' : sobra >= 0 ? 'ok' : 'badc';
+    $('#tAhorro').textContent = ing != null ? eur(ahorro) : '—';
+    $('#tAhorro').className = ing == null ? '' : ahorro >= 0 ? 'ok' : 'badc';
   };
   pintarTotales();
   if (!h.excel) $('#irFijos').onclick = () => { state.anio = y; state.vista = 'Fijos'; render(); };
@@ -346,7 +336,6 @@ async function renderMes(){
     if (error) throw error;
     f.classList.remove('err');
     if (antes) Object.assign(antes, data); else { d.mov.push(data); f.dataset.id = data.id; campo(f,'des').placeholder = 'Descripción'; }
-    if (!conceptos.includes(concepto)) conceptos.unshift(concepto);
     if (!visible()){ if (state.mes === mes && state.vista === 'Mes') renderMes(); return; }
     if (cont.lastElementChild.dataset.id) cont.insertAdjacentHTML('beforeend', filaHTML());
     pintarTotales();
@@ -412,7 +401,7 @@ async function renderResumen(){
     </div></div>
     <div class="card"><h3>Ingreso y gasto por mes</h3>${graficaBarras(filas)}</div>
     <div class="card"><table class="t">
-      <tr><th>Mes</th><th>Ingreso</th><th>Gastado</th><th>Sobra</th></tr>
+      <tr><th>Mes</th><th>Ingreso</th><th>Gastado</th><th>Ahorro</th></tr>
       ${filas.map(f => `<tr data-m="${f.k}"><td>${f.n}</td><td>${f.ing != null ? eur0(f.ing) : '—'}</td><td>${f.g ? eur0(f.g) : '—'}</td><td class="${f.s == null ? '' : f.s >= 0 ? 'ok' : 'badc'}">${f.s != null ? eur0(f.s) : '—'}</td></tr>`).join('')}
       <tr class="tot"><td>Total</td><td>${eur0(ti)}</td><td>${eur0(tg)}</td><td class="${ti-tg >= 0 ? 'ok' : 'badc'}">${eur0(ti-tg)}</td></tr>
     </table></div>
@@ -574,7 +563,7 @@ async function importar(ev){
     r = await sb.from('gastos_fijos').upsert(j.fijos.map(([mes, concepto, importe, orden]) => ({ mes, concepto, importe, orden })), { onConflict: 'user_id,mes,concepto' });
     if (r.error) return msg('Error: ' + r.error.message);
   }
-  state.cache = {}; conceptos = null;
+  state.cache = {};
   msg(`Listo: ${filas.length} gastos, ${j.ingresos.length} meses de ingresos y ${j.fijos?.length || 0} importes fijos.`);
 }
 

@@ -1051,11 +1051,14 @@ function graficaDias(pts, dias){
   if (!pts.length){ caja.innerHTML = '<p>Sin datos este mes.</p>'; return; }
   const W = caja.clientWidth, H = caja.clientHeight, L = 46, R = 14, T = 14, B = 24;
   let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
-  lo -= 50; hi += 50;   // siempre 50 por debajo del mínimo y 50 por encima del máximo
-  const bruto = (hi - lo) / 6, mag = 10 ** Math.floor(Math.log10(bruto)), paso = [1,2,5,10].find(k => k * mag >= bruto) * mag;
+  // Límites: los múltiplos de 25 que encierran el mínimo y el máximo.
+  lo = Math.floor(lo / 25) * 25; hi = Math.ceil(hi / 25) * 25;
+  if (hi === lo) hi = lo + 25;
+  const paso = 25 * Math.max(1, Math.ceil((hi - lo) / 25 / 8));
   const x = d => L + (d - 1) / (dias - 1) * (W - L - R), y = v => T + (hi - v) / (hi - lo || 1) * (H - T - B);
   let g = '';
-  for (let v = Math.ceil(lo / paso) * paso; v <= hi; v += paso) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#dbe1ea"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end">${num0(v)}</text>`;
+  const marcas = []; for (let v = lo; v < hi; v += paso) if (hi - v >= paso / 2) marcas.push(v);
+  for (const v of [...marcas, hi]) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#dbe1ea"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end">${num0(v)}</text>`;
   const cada = (W - L - R) / dias < 17 ? 2 : 1;
   for (let d = 1; d <= dias; d += cada) g += `<text x="${x(d)}" y="${H-8}" text-anchor="middle">${d}</text>`;
   const linea = pts.map((p,i) => `${i ? 'L' : 'M'}${x(p.d).toFixed(1)},${y(p.v).toFixed(1)}`).join('');

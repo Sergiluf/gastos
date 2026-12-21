@@ -122,20 +122,13 @@
   .fr.suma>:first-child{background:var(--band)}
   .fr.suma>*{line-height:calc(var(--rh) - 4px)}
   .hoja.actual h2{background:var(--acc);color:#fff}
-  .fijo summary,.fijo div,.fila{display:grid;grid-template-columns:var(--cols);align-items:center;height:var(--rh);border-bottom:1px solid var(--line)}
+  .fijo .fg,.fila{display:grid;grid-template-columns:var(--cols);align-items:center;height:var(--rh);border-bottom:1px solid var(--line)}
   .hoja .n{text-align:right}
-  .hoja .fijo summary>*,.hoja .fijo div>*,.fila input{padding:0 var(--px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hoja .fijo summary>*,.hoja .fijo div>*{height:100%;line-height:var(--rh)}
-  .hoja .fijo summary>*+*,.hoja .fijo div>*+*,.hoja .fila>*+*{border-left:1px solid var(--line)}
-  .fijo summary{list-style:none}
-  .fijo summary::-webkit-details-marker{display:none}
-  .fijo.con summary{cursor:pointer}
-  .fijo.con summary span::after{content:'›';display:inline-block;margin-left:8px;color:var(--mut);transition:transform .15s}
-  .fijo.con[open] summary span::after{transform:rotate(90deg)}
+  .hoja .fg>*,.fila input{padding:0 var(--px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hoja .fg>*{height:100%;line-height:var(--rh)}
+  .hoja .fg>*+*,.hoja .fila>*+*{border-left:1px solid var(--line)}
   .fijo.cero b{color:var(--mut)}
   .fijo b{font-weight:inherit}
-  .fijo div{font-size:.95em;color:var(--mut);background:var(--panel2)}
-  .hoja .fijo div>:first-child{padding-left:26px}
   .filas{border-top:2px solid #9db2de;margin-top:-1px}
   .fila input{width:100%;height:100%;border:0 solid var(--line);background:transparent;outline:none;border-radius:0}
   .fila input:focus{background:#eaf1ff}
@@ -148,10 +141,10 @@
   .tot3 b,.tot3 input{display:block;margin:0 auto;height:22px;line-height:22px;font-size:16px;font-weight:700}
   .tot3 input{width:100px;text-align:center;border:1px solid #c3d0ec;border-radius:6px;background:#fff;padding:0 4px;outline:none;line-height:normal}
   .tot3 input:focus{border-color:var(--acc)}
-  .hoja .fijo summary>.n,.hoja .fijo div>.n,.hoja .fila .n{padding:0 4px}
+  .hoja .fg>.n,.hoja .fila .n{padding:0 4px}
   .hoja .fijo span,.hoja .con{text-transform:uppercase}
   .tot3 small,.anual .tot3 small{text-transform:uppercase;letter-spacing:.02em}
-  .hoja .fijo summary>:first-child,.hoja .fila .con{padding-left:10px}
+  .hoja .fg>:first-child,.hoja .fila .con{padding-left:10px}
   .fila>*{grid-row:1} .fila>:nth-child(1){grid-column:1} .fila>:nth-child(2){grid-column:2} .fila>:nth-child(3){grid-column:3} .fila>:nth-child(4){grid-column:4}
   .empty{text-align:center;color:var(--mut);padding:24px 10px}
   h3{font-size:14px;margin:0 0 8px;color:var(--mut);font-weight:600}
@@ -406,8 +399,8 @@ function hojaHTML(mes, h, filas){
   const [y, m] = mes.split('-');
   return `<section class="hoja${mes === hoy().slice(0,7) ? ' actual' : ''}" data-mes="${mes}" style="--n:${filas + GRUPOS.length + 1}">
     <h2>${MESES[m-1]} ${y}</h2>
-    <div>${GRUPOS.map(g => { const l = h.fijos.filter(f => f.g === g), t = l.reduce((a,f) => a + f.v, 0), det = l.filter(f => f.c);
-      return `<details class="fijo${det.length ? ' con' : ''}${t ? '' : ' cero'}"><summary tabindex="-1"><span>${g}</span><b class="n">${eur(t)}</b><i></i><i></i></summary>${det.map(f => `<div><span>${esc(f.c)}</span><span class="n">${eur(f.v)}</span><i></i><i></i></div>`).join('')}</details>`; }).join('')}</div>
+    <div>${GRUPOS.map(g => { const t = h.fijos.filter(f => f.g === g).reduce((a,f) => a + f.v, 0);
+      return `<div class="fijo${t ? '' : ' cero'}"><div class="fg"><span>${g}</span><b class="n">${eur(t)}</b><i></i><i></i></div></div>`; }).join('')}</div>
     <div class="filas">${h.movs.map(filaHTML).join('')}${filaHTML().repeat(filas - h.movs.length)}</div>
     <div class="tot3">
       <div><small>Ingresos</small><input class="ingreso" inputmode="decimal" autocomplete="off" aria-label="Ingreso del mes" placeholder="—"></div>

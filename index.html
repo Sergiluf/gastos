@@ -269,7 +269,7 @@
 .fnotas>:first-child{border:0;background:transparent}
 .fnotas>:nth-child(2){border-radius:8px 0 0 8px}
 .fnotas>:last-child{border-right-width:1px;border-radius:0 8px 8px 0}
-.fnotas textarea{width:100%;height:100%;margin:0;resize:none;overflow:hidden;outline:none;padding:3px 3px;font:inherit;font-size:11.5px;line-height:1.35;color:#18202f;text-align:left}
+.fnotas textarea{width:100%;height:100%;margin:0;resize:none;overflow:hidden;outline:none;padding:3px 3px;font:inherit;font-size:11.5px;line-height:20px;color:#18202f;text-align:left}
 .fnotas textarea:focus{background:#eaf1ff}
 
 </style>
@@ -424,17 +424,25 @@ function datosMes(d, mes){
   return { fijos, movs, total: fijos.reduce((a,f) => a + f.v, 0) + movs.reduce((a,m) => a + neto(m), 0) };
 }
 
-// Ctrl+B en una nota: pone o quita la negrita a los números seleccionados (cifras Unicode en negrita).
-const NEGRITA = 0x1D7EC;
+// Ctrl+B en una nota: pone o quita la negrita a lo seleccionado (letras y cifras Unicode en negrita).
+// En las notas de Fijos, sin selección actúa sobre la línea del cursor.
+const TRAMOS = [['0','9',0x1D7EC], ['A','Z',0x1D5D4], ['a','z',0x1D5EE]].map(([a,z,n]) => ({ a: a.charCodeAt(0), z: z.charCodeAt(0), n }));
+const aNegrita = c => { const k = c.charCodeAt(0), t = TRAMOS.find(t => k >= t.a && k <= t.z); return t ? String.fromCodePoint(t.n + k - t.a) : c; };
+const aNormal = c => { const k = c.codePointAt(0), t = TRAMOS.find(t => k >= t.n && k <= t.n + t.z - t.a); return t ? String.fromCharCode(t.a + k - t.n) : c; };
 document.addEventListener('keydown', e => {
   const t = e.target;
-  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'b' || !t.matches?.('input.des')) return;
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'b' || !t.matches?.('input.des, textarea.nt')) return;
   e.preventDefault();
-  const ini = t.selectionStart, sel = t.value.slice(ini, t.selectionEnd);
+  let ini = t.selectionStart, fin = t.selectionEnd;
+  if (ini === fin && t.tagName === 'TEXTAREA'){
+    ini = t.value.lastIndexOf('\n', ini - 1) + 1; if (t.selectionStart === 0) ini = 0;
+    fin = t.value.indexOf('\n', t.selectionStart); if (fin < 0) fin = t.value.length;
+  }
+  const sel = t.value.slice(ini, fin);
   if (!sel) return;
-  const nuevo = /[\u{1D7EC}-\u{1D7F5}]/u.test(sel)
-    ? sel.replace(/[\u{1D7EC}-\u{1D7F5}]/gu, c => c.codePointAt(0) - NEGRITA)
-    : sel.replace(/[0-9]/g, c => String.fromCodePoint(NEGRITA + +c));
+  const esta = [...sel].some(c => aNormal(c) !== c);
+  const nuevo = esta ? [...sel].map(aNormal).join('').normalize('NFC') : [...sel.normalize('NFD')].map(aNegrita).join('');
+  t.setSelectionRange(ini, fin);
   document.execCommand('insertText', false, nuevo);   // cuenta como edición: se guarda al salir y admite Ctrl+Z
   t.setSelectionRange(ini, ini + nuevo.length);
 });
@@ -753,7 +761,7 @@ const SECCIONES = [
 ];
 const seccionDe = c => ({ ALQUILER:'alquiler', COMIDA:'comida', RECIBOS:'recibos', GASTOS:'otros' })[grupoDe(c.toUpperCase())];
 const celdasSuma = () => `${INI.map(() => '<span class="sm"></span>').join('')}<b class="st"></b><span class="sd"></span>`;
-const NOTAS_FIJOS = 6;
+const NOTAS_FIJOS = 7;
 function panelFijos(y){
   const d = state.cache[y], ord = {}, val = {};
   // Año sin datos: se proponen los conceptos del año anterior

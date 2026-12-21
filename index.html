@@ -118,6 +118,12 @@
   .fr.suma>:first-child{border-radius:8px 0 0 8px}
   .fr.meses-f>:first-child{background:transparent}
   .fh .fr>*{padding:0 9px}
+  .fsec{border:2px solid #334155}
+  .fh .fr.suma{border-width:3px}
+  .fh .fr>*:nth-child(13){border-right:2px solid #334155}
+  .fh .fr>*:nth-child(14){margin-left:8px;border-left:2px solid #334155;box-shadow:-8px 0 0 var(--panel)}
+  .fh .fr.meses-f>*:nth-child(13){border-right:0;border-radius:0 10px 10px 0}
+  .fh .fr.meses-f>*:nth-child(14){border-left:0;border-radius:10px 0 0 10px}
   .fh .fr>:first-child{padding-left:16px}
   .fh .fr input{padding:0 9px}
   .fh .fr>input:first-child{padding-left:16px}
@@ -604,8 +610,8 @@ function filaFija(c, vals, fija){
 // Secciones de la tabla. Recibos, gasoil y comida salen siempre; el resto es lo que haya en el año.
 const SECCIONES = [
   { id:'alquiler', base:[] },
-  { id:'recibos', t:'Total recibos', base:RECIBOS },
-  { id:'otros', t:'Total gastos', base:['GASOIL'] },
+  { id:'recibos', t:'Recibos', base:RECIBOS },
+  { id:'otros', t:'Gastos', base:['GASOIL'] },
   { id:'comida', base:['COMIDA'] },
 ];
 const seccionDe = c => ({ ALQUILER:'alquiler', COMIDA:'comida', RECIBOS:'recibos', GASTOS:'otros' })[grupoDe(c.toUpperCase())];
@@ -630,7 +636,7 @@ function panelFijos(y){
   return `<section class="fh" data-y="${y}" style="--n:${n}">
     <div class="fr meses-f"><span></span>${INI.map(i => `<span>${i}</span>`).join('')}<span>TOTAL</span><span>MEDIA</span></div>
     ${secciones}
-    <div class="fr suma"><span>Total ${y}</span>${celdasSuma()}</div>
+    <div class="fr suma"><span>Mensual</span>${celdasSuma()}</div>
   </section>`;
 }
 function totalesFijos(panel){

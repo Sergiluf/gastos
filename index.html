@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Gastos</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -13,17 +13,18 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
-    --bg:#0f1115; --panel:#181b22; --panel2:#20242d; --line:#2a2f3a;
-    --txt:#e8eaef; --mut:#8a90a0; --acc:#4f8cff; --ok:#2fbf71; --up:#ffb020; --bad:#ff5a5a;
+    --bg:#fff; --panel:#fff; --panel2:#f5f7fb; --line:#e3e7ef; --band:#e4ecfb;
+    --txt:#1b2333; --mut:#667085; --acc:#2f62d9; --ok:#15803d; --up:#b45309; --bad:#c62828;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{color-scheme:light}
   html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
   body{padding:env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom))}
   button{font:inherit;color:inherit;cursor:pointer}
   input,select{font:inherit;color:inherit}
   .hidden{display:none!important}
-  .wrap{max-width:640px;margin:0 auto;padding:10px 12px 20px}
+  .wrap{max-width:760px;margin:0 auto;padding:10px 12px 20px}
 
   #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
   #login form{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
@@ -48,9 +49,6 @@
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
   .kpis small{display:block;font-size:12px;color:var(--mut)}
   .kpis b{font-family:var(--mono);font-size:18px}
-  .kpis input{width:100%;text-align:center;font-family:var(--mono);font-weight:700;font-size:18px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px}
-  .bar{height:6px;border-radius:4px;background:var(--panel2);margin-top:10px;overflow:hidden}
-  .bar i{display:block;height:100%;background:var(--acc)}
   .ok{color:var(--ok)} .badc{color:var(--bad)}
 
   .form .r{display:flex;gap:8px;margin-bottom:8px}
@@ -60,14 +58,50 @@
   .form .dia{flex:0 0 140px}
   .form label{font-size:11px;color:var(--mut)}
 
-  .mov{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
-  .mov:last-child{border-bottom:0}
-  .mov .l{flex:1;min-width:0}
-  .mov .c{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mov .d{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mov .q{font-family:var(--mono);font-weight:700;text-align:right;white-space:nowrap}
-  .mov .rc{display:block;font-size:12px;color:var(--ok)}
-  .mov.sel{background:rgba(79,140,255,.08)}
+  .hoja{border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(27,35,51,.06);margin-bottom:12px}
+  .band{display:flex;align-items:center;gap:10px;background:var(--band);padding:9px 12px;font-weight:700;font-size:14px}
+  .hoja>.band:first-child{border-radius:13px 13px 0 0}
+  .band .s{margin-left:auto;font-family:var(--mono)}
+  .band button{background:none;border:0;padding:2px 0;font-size:13px;font-weight:600;color:var(--acc)}
+  .fijo summary{display:flex;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:15px;list-style:none}
+  .fijo summary::-webkit-details-marker{display:none}
+  .fijo.con summary{cursor:pointer}
+  .fijo.con summary span::after{content:'›';display:inline-block;margin-left:8px;color:var(--mut);transition:transform .15s}
+  .fijo.con[open] summary span::after{transform:rotate(90deg)}
+  .fijo b{margin-left:auto;font-family:var(--mono);font-weight:600}
+  .fijo.cero b{color:var(--mut);font-weight:400}
+  .fijo div{display:flex;justify-content:space-between;padding:5px 12px 5px 26px;font-size:13px;color:var(--mut);background:var(--panel2);border-bottom:1px solid var(--line)}
+  .fijo div i{font-style:normal;font-family:var(--mono)}
+  .fila{display:grid;grid-template-columns:minmax(0,1.5fr) 96px minmax(0,1.5fr) 88px 30px;border-bottom:1px solid var(--line);align-items:stretch}
+  .fila>*+*{border-left:1px solid var(--line)}
+  .fila input{width:100%;min-width:0;border:0;background:transparent;outline:none;padding:9px 10px;font-size:15px;border-radius:0}
+  .fila input::placeholder{color:transparent}
+  .fila.abierta input::placeholder{color:#a5adbb}
+  .fila input:focus{box-shadow:inset 0 0 0 2px var(--acc)}
+  .fila .n{font-family:var(--mono);text-align:right}
+  .fila .ret{color:var(--ok)}
+  .fila .con{font-weight:500}
+  .fila .x{border:0;border-left:0;background:none;color:var(--mut);font-size:16px;padding:0;opacity:0}
+  .fila[data-id]:hover .x,.fila[data-id]:focus-within .x,.fila .x:focus{opacity:1}
+  .fila:not([data-id]) .x{visibility:hidden}
+  .fila.err{background:#fdecec}
+  .fila.cab{font-size:12px;font-weight:600;color:var(--mut);background:var(--panel2)}
+  .fila.cab span{padding:5px 10px}
+  .fila.cab .n{font-family:inherit}
+  .tot3{position:sticky;bottom:calc(63px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);background:var(--band);border-radius:0 0 13px 13px;padding:9px 4px;text-align:center;z-index:5;box-shadow:0 -1px 0 var(--line)}
+  .tot3 small{display:block;font-size:12px;color:var(--mut)}
+  .tot3 b,.tot3 input{font-family:var(--mono);font-size:17px;font-weight:700}
+  .tot3 input{width:92%;text-align:center;border:1px solid #c3d0ec;border-radius:8px;background:#fff;padding:1px 4px;outline:none}
+  .tot3 input:focus{border-color:var(--acc)}
+  @media (max-width:560px){
+    .fila{grid-template-columns:minmax(0,1fr) 88px 78px}
+    .fila input{font-size:14px;padding:9px 8px}
+    .fila input:first-child{padding-left:12px}
+    .fila .des,.fila .x{display:none}
+    .fila.condes .des,.fila.abierta .des{display:block;grid-column:1/4;grid-row:2;border-left:0;padding:0 44px 8px 12px;font-size:13px;color:var(--mut)}
+    .fila.abierta[data-id] .x{display:block;grid-column:3;grid-row:2;justify-self:end;width:40px;opacity:1;padding-bottom:6px}
+    .fila.cab .des,.fila.cab .x{display:none}
+  }
   .empty{text-align:center;color:var(--mut);padding:24px 10px}
   h3{font-size:14px;margin:0 0 8px;color:var(--mut);font-weight:600}
 
@@ -126,7 +160,7 @@
     <div id="vMas" class="hidden"></div>
   </div>
   <nav class="tabbar">
-    <button data-v="Mes" class="on"><b>📅</b>Mes</button>
+    <button data-v="Mes" class="on"><b>📅</b>Gastos</button>
     <button data-v="Fijos"><b>🧾</b>Fijos</button>
     <button data-v="Resumen"><b>📊</b>Resumen</button>
     <button data-v="Ahorro"><b>🐷</b>Ahorro</button>
@@ -142,11 +176,24 @@ const sb = supabase.createClient('https://cviwqpbbgpeuravhmhma.supabase.co', 'sb
 const $ = s => document.querySelector(s);
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-const state = { vista: 'Mes', mes: hoy().slice(0,7), anio: +hoy().slice(0,4), editId: null, cache: {} };
+const state = { vista: 'Mes', mes: hoy().slice(0,7), anio: +hoy().slice(0,4), cache: {} };
 const eur = v => (Math.round(Number(v||0)*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
 const eur0 = v => Math.round(Number(v||0)).toLocaleString('es-ES');
-const num = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(/\./g,'').replace(',','.')); return isNaN(n) ? null : n; };
-const numIn = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(',','.')); return isNaN(n) ? null : n; };
+// Importe escrito a mano: admite 12,5 · 12.5 · 1.234,56 y sumas (10+4+11,5). null = vacío, undefined = no se entiende.
+function numIn(v){
+  const t = String(v ?? '').replace(/[\s€=]/g, '');
+  if (!t) return null;
+  if (!/^[-+]?[\d.,]+([-+][\d.,]+)*$/.test(t)) return undefined;
+  let tot = 0;
+  for (const p of t.match(/[-+]?[\d.,]+/g)){
+    const n = Number(p.includes(',') || /^[-+]?\d{1,3}(\.\d{3})+$/.test(p) ? p.replace(/\./g, '').replace(',', '.') : p);
+    if (isNaN(n)) return undefined;
+    tot += n;
+  }
+  return Math.round(tot * 100) / 100;
+}
+const esSuma = v => /\d\s*[-+]\s*\d/.test(v);
+const MAL = 'No entiendo ese importe';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const neto = m => Number(m.cantidad) - Number(m.recupero || 0);
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('show'),1800); }
@@ -168,13 +215,30 @@ function arrancar(){ $('#login').classList.add('hidden'); $('#app').classList.re
 /* ---------- datos (por año, en caché) ---------- */
 async function datosAnio(y, forzar){
   if (state.cache[y] && !forzar) return state.cache[y];
-  const [mv, ing] = await Promise.all([
+  const [mv, ing, fij] = await Promise.all([
     sb.from('gastos_mov').select('*').gte('fecha', `${y}-01-01`).lte('fecha', `${y}-12-31`).order('fecha',{ascending:false}).order('id',{ascending:false}),
-    sb.from('gastos_ingresos').select('*').gte('mes', `${y}-01-01`).lte('mes', `${y}-12-01`)
+    sb.from('gastos_ingresos').select('*').gte('mes', `${y}-01-01`).lte('mes', `${y}-12-01`),
+    sb.from('gastos_fijos').select('*').gte('mes', `${y}-01-01`).lte('mes', `${y}-12-01`).order('orden')
   ]);
-  if (mv.error || ing.error){ toast('Error: ' + (mv.error || ing.error).message); return { mov: [], ing: {} }; }
+  const error = mv.error || ing.error || fij.error;
+  if (error){ toast('Error: ' + error.message); return { mov: [], ing: {}, fijos: [], error }; }
   const ingM = {}; ing.data.forEach(r => ingM[r.mes.slice(0,7)] = Number(r.importe));
-  return state.cache[y] = { mov: mv.data, ing: ingM };
+  return state.cache[y] = { mov: mv.data, ing: ingM, fijos: fij.data };
+}
+// Hasta este mes los datos vienen del Excel, que ya llevaba ALQUILER, RECIBOS, GASTOS y COMIDA
+// apuntados como un gasto más. Desde el siguiente, esos grupos salen de gastos_fijos.
+const ULT_EXCEL = '2026-09';
+const GRUPOS = ['ALQUILER','RECIBOS','GASTOS','COMIDA'];
+const RECIBOS = ['LUZ','AGUA','GAS','INTERNET','GYM'];
+const grupoDe = c => c === 'ALQUILER' || c === 'COMIDA' ? c : RECIBOS.includes(c) ? 'RECIBOS' : 'GASTOS';
+function datosMes(d, mes){
+  const excel = mes <= ULT_EXCEL, todos = d.mov.filter(m => m.fecha.startsWith(mes));
+  const esGrupo = m => excel && GRUPOS.includes(m.concepto.toUpperCase());
+  const fijos = excel ? todos.filter(esGrupo).map(m => ({ g: m.concepto.toUpperCase(), c: null, v: neto(m) }))
+                      : d.fijos.filter(f => f.mes.startsWith(mes)).map(f => ({ g: grupoDe(f.concepto.toUpperCase()), c: f.concepto, v: Number(f.importe) }));
+  const movs = todos.filter(m => !esGrupo(m)).sort((a,b) => a.id - b.id);
+  const tf = fijos.reduce((a,f) => a + f.v, 0), tm = movs.reduce((a,m) => a + neto(m), 0);
+  return { excel, fijos, movs, tf, tm, total: tf + tm };
 }
 let conceptos = null;
 async function cargarConceptos(){
@@ -184,14 +248,14 @@ async function cargarConceptos(){
 }
 
 /* ---------- navegación ---------- */
-document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { state.vista = b.dataset.v; state.editId = null; render(); });
+document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { state.vista = b.dataset.v; render(); });
 $('#btnMas').onclick = () => { state.vista = state.vista === 'Mas' ? 'Mes' : 'Mas'; render(); };
 $('#prev').onclick = () => mover(-1);
 $('#next').onclick = () => mover(1);
 function mover(d){
   if (state.vista === 'Resumen' || state.vista === 'Fijos') state.anio += d;
   else { const [y,m] = state.mes.split('-').map(Number); const t = new Date(y, m-1+d, 1); state.mes = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; }
-  state.editId = null; render();
+  render();
 }
 function render(){
   ['Mes','Fijos','Resumen','Ahorro','Mas'].forEach(v => $('#v'+v).classList.toggle('hidden', v !== state.vista));
@@ -205,91 +269,122 @@ function render(){
   renderMas();
 }
 
-/* ---------- MES ---------- */
+/* ---------- GASTOS DEL MES ---------- */
+// Hoja como la del Excel: fijos arriba, tabla editable debajo y total al pie. Cada fila se guarda sola al salir de la celda.
+const FILAS = 15;
+function filaHTML(m){
+  return `<div class="fila${m?.descripcion ? ' condes' : ''}"${m ? ` data-id="${m.id}"` : ''}>
+    <input class="con" list="dlCon" autocomplete="off" autocapitalize="characters" enterkeyhint="next" aria-label="Concepto" value="${esc(m?.concepto)}">
+    <input class="n cant" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Cantidad" value="${m ? eur(m.cantidad) : ''}">
+    <input class="des" autocomplete="off" enterkeyhint="next" aria-label="Descripción" placeholder="${m ? 'Descripción' : ''}" value="${esc(m?.descripcion)}">
+    <input class="n ret" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Retorno" value="${m && Number(m.recupero) ? eur(m.recupero) : ''}">
+    <button class="x" tabindex="-1" title="Borrar" aria-label="Borrar gasto">✕</button>
+  </div>`;
+}
 async function renderMes(){
   const mes = state.mes, y = +mes.slice(0,4);
   const d = await datosAnio(y);
-  if (mes !== state.mes || state.vista !== 'Mes') return;
   if (!conceptos) await cargarConceptos();
-  const movs = d.mov.filter(m => m.fecha.startsWith(mes));
-  const gastado = movs.reduce((a,m) => a + neto(m), 0);
-  const ingreso = d.ing[mes];
-  const sobra = (ingreso || 0) - gastado;
-  const ed = movs.find(m => m.id === state.editId);
-  const pct = ingreso ? Math.min(100, gastado / ingreso * 100) : 0;
+  if (mes !== state.mes || state.vista !== 'Mes') return;
+  if (d.error){ $('#vMes').innerHTML = '<p class="empty">No se han podido cargar los gastos. Vuelve a entrar cuando tengas conexión.</p>'; return; }
+  const h = datosMes(d, mes);
+  const vacias = Math.max(FILAS - h.movs.length, 1);
   $('#vMes').innerHTML = `
-    <div class="card">
-      <div class="kpis">
-        <div><small>Ingreso</small><input id="ingreso" inputmode="decimal" value="${ingreso != null ? String(ingreso).replace('.',',') : ''}" placeholder="—"></div>
-        <div><small>Gastado</small><b>${eur(gastado)}</b></div>
-        <div><small>Sobra</small><b class="${sobra >= 0 ? 'ok' : 'badc'}">${ingreso != null ? eur(sobra) : '—'}</b></div>
-      </div>
-      <div class="bar"><i style="width:${pct}%;background:${pct >= 100 ? 'var(--bad)' : pct > 85 ? 'var(--up)' : 'var(--acc)'}"></i></div>
-    </div>
-    <div class="card form">
-      <h3>${ed ? 'Editar gasto' : 'Nuevo gasto'}</h3>
-      <div class="r">
-        <input class="in" id="fCon" list="dlCon" placeholder="Concepto" autocomplete="off" value="${esc(ed?.concepto)}">
-        <input class="in cant" id="fCant" inputmode="decimal" placeholder="0,00 €" value="${ed ? String(ed.cantidad).replace('.',',') : ''}">
-      </div>
-      <div class="r">
-        <input class="in" id="fDes" placeholder="Descripción (opcional)" value="${esc(ed?.descripcion)}">
-      </div>
-      <div class="r">
-        <div class="dia"><label>Fecha</label><input class="in" id="fFec" type="date" value="${ed ? ed.fecha : (hoy().startsWith(mes) ? hoy() : mes + '-01')}"></div>
-        <div style="flex:1"><label>Recupero (me devuelven)</label><input class="in" id="fRec" inputmode="decimal" placeholder="0,00 €" style="text-align:right;font-family:var(--mono)" value="${ed && Number(ed.recupero) ? String(ed.recupero).replace('.',',') : ''}"></div>
-      </div>
-      <div class="r">
-        ${ed ? '<button class="btn bad" id="fDel">Borrar</button><button class="btn" id="fCan">Cancelar</button>' : ''}
-        <button class="btn pri" id="fOk" style="flex:1">${ed ? 'Guardar' : 'Añadir'}</button>
+    <div class="hoja">
+      <div class="band">Recibos y gastos fijos ${h.excel ? '' : '<button id="irFijos">Editar</button>'}<span class="s">${eur(h.tf)}</span></div>
+      ${GRUPOS.map(g => { const l = h.fijos.filter(f => f.g === g), t = l.reduce((a,f) => a + f.v, 0), det = l.filter(f => f.c);
+        return `<details class="fijo${det.length ? ' con' : ''}${t ? '' : ' cero'}"><summary${det.length ? '' : ' tabindex="-1"'}><span>${g[0] + g.slice(1).toLowerCase()}</span><b>${eur(t)}</b></summary>${det.map(f => `<div>${esc(f.c)}<i>${eur(f.v)}</i></div>`).join('')}</details>`; }).join('')}
+      <div class="band">Gastos del mes<span class="s" id="tMovs"></span></div>
+      <div class="fila cab"><span>Concepto</span><span class="n">Cantidad</span><span class="des">Descripción</span><span class="n">Retorno</span><span class="x"></span></div>
+      <div id="filas">${h.movs.map(filaHTML).join('')}${filaHTML().repeat(vacias)}</div>
+      <div class="tot3">
+        <div><small>Total</small><b id="tTotal"></b></div>
+        <div><small>Ingreso</small><input id="ingreso" inputmode="decimal" autocomplete="off" aria-label="Ingreso del mes" placeholder="—"></div>
+        <div><small>Sobra</small><b id="tSobra"></b></div>
       </div>
       <datalist id="dlCon">${conceptos.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-    </div>
-    <div class="card">
-      <h3>${movs.length} gasto${movs.length === 1 ? '' : 's'}</h3>
-      ${movs.length ? movs.map(m => `
-        <div class="mov ${m.id === state.editId ? 'sel' : ''}" data-id="${m.id}">
-          <div class="l"><div class="c">${esc(m.concepto)}</div><div class="d">${fmtDia(m.fecha)}${m.descripcion ? ' · ' + esc(m.descripcion) : ''}</div></div>
-          <div class="q">${eur(m.cantidad)}${Number(m.recupero) ? `<span class="rc">−${eur(m.recupero)}</span>` : ''}</div>
-        </div>`).join('') : '<p class="empty">Aún no hay gastos este mes.</p>'}
     </div>`;
-  $('#ingreso').onchange = guardarIngreso;
-  $('#fOk').onclick = guardarMov;
-  if (ed){ $('#fDel').onclick = borrarMov; $('#fCan').onclick = () => { state.editId = null; renderMes(); }; }
-  $('#fCant').onkeydown = e => { if (e.key === 'Enter') guardarMov(); };
-  $('#vMes').querySelectorAll('.mov').forEach(el => el.onclick = () => {
-    state.editId = state.editId === +el.dataset.id ? null : +el.dataset.id; renderMes(); window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-}
-async function guardarIngreso(){
-  const v = numIn($('#ingreso').value), mes = state.mes;
-  const r = v == null ? await sb.from('gastos_ingresos').delete().eq('mes', mes + '-01')
-                      : await sb.from('gastos_ingresos').upsert({ mes: mes + '-01', importe: v }, { onConflict: 'user_id,mes' });
-  if (r.error) return toast('Error: ' + r.error.message);
-  const c = state.cache[+mes.slice(0,4)]; if (c){ if (v == null) delete c.ing[mes]; else c.ing[mes] = v; }
-  toast('Ingreso guardado'); renderMes();
-}
-async function guardarMov(){
-  const f = {
-    concepto: $('#fCon').value.trim(), cantidad: numIn($('#fCant').value) ?? 0,
-    descripcion: $('#fDes').value.trim() || null, recupero: numIn($('#fRec').value) ?? 0, fecha: $('#fFec').value
+  const pintarTotales = () => {
+    const t = datosMes(d, mes), ing = d.ing[mes], sobra = (ing ?? 0) - t.total;
+    $('#tMovs').textContent = eur(t.tm); $('#tTotal').textContent = eur(t.total);
+    $('#ingreso').value = ing != null ? eur(ing) : '';
+    $('#tSobra').textContent = ing != null ? eur(sobra) : '—';
+    $('#tSobra').className = ing == null ? '' : sobra >= 0 ? 'ok' : 'badc';
   };
-  if (!f.concepto) return toast('Pon un concepto');
-  if (!f.fecha) return toast('Pon una fecha');
-  if (!f.cantidad && !f.recupero) return toast('Pon una cantidad');
-  const r = state.editId ? await sb.from('gastos_mov').update(f).eq('id', state.editId) : await sb.from('gastos_mov').insert(f);
-  if (r.error) return toast('Error: ' + r.error.message);
-  toast(state.editId ? 'Gasto actualizado' : 'Gasto añadido');
-  if (conceptos && !conceptos.includes(f.concepto)) conceptos.unshift(f.concepto);
-  state.editId = null; state.mes = f.fecha.slice(0,7);
-  delete state.cache[+f.fecha.slice(0,4)]; state.cache = {};
-  render();
-}
-async function borrarMov(){
-  if (!confirm('¿Borrar este gasto?')) return;
-  const { error } = await sb.from('gastos_mov').delete().eq('id', state.editId);
-  if (error) return toast('Error: ' + error.message);
-  state.editId = null; state.cache = {}; toast('Gasto borrado'); renderMes();
+  pintarTotales();
+  if (!h.excel) $('#irFijos').onclick = () => { state.anio = y; state.vista = 'Fijos'; render(); };
+  $('#ingreso').onchange = async () => {
+    const v = numIn($('#ingreso').value);
+    if (v === undefined){ toast(MAL); return pintarTotales(); }
+    const r = v == null ? await sb.from('gastos_ingresos').delete().eq('mes', mes + '-01')
+                        : await sb.from('gastos_ingresos').upsert({ mes: mes + '-01', importe: v }, { onConflict: 'user_id,mes' });
+    if (r.error) toast('Error: ' + r.error.message);
+    else if (v == null) delete d.ing[mes]; else d.ing[mes] = v;
+    if (state.mes === mes && state.vista === 'Mes') pintarTotales();
+  };
+
+  const cont = $('#filas'), visible = () => cont.isConnected;
+  const campo = (f, c) => f.querySelector('.' + c);
+  // Los guardados de una misma fila van en cola: así no se crea dos veces si escribes rápido.
+  const encolar = (f, fn) => f._cola = (f._cola || Promise.resolve()).then(fn).catch(e => { f.classList.add('err'); toast('No se ha guardado: ' + e.message); });
+  async function guardar(f){
+    if (f._borrada) return;
+    const id = +f.dataset.id || null, antes = id && d.mov.find(m => m.id === id);
+    const concepto = campo(f,'con').value.trim().toUpperCase();
+    const cantidad = numIn(campo(f,'cant').value), recupero = numIn(campo(f,'ret').value);
+    if (cantidad === undefined || recupero === undefined){ f.classList.add('err'); return toast(MAL); }
+    if (!concepto){
+      if (antes){ campo(f,'con').value = antes.concepto; toast('Para borrar el gasto usa la ✕'); }
+      else if (cantidad != null || recupero != null) toast('Falta el concepto');
+      return;
+    }
+    const datos = { concepto, cantidad: cantidad ?? 0, recupero: recupero ?? 0, descripcion: campo(f,'des').value.trim() || null };
+    if (antes && Object.keys(datos).every(k => k === 'cantidad' || k === 'recupero' ? Number(antes[k]) === datos[k] : antes[k] === datos[k])){ f.classList.remove('err'); return; }
+    const q = id ? sb.from('gastos_mov').update(datos).eq('id', id)
+                 : sb.from('gastos_mov').insert({ ...datos, fecha: hoy().startsWith(mes) ? hoy() : mes + '-01' });
+    const { data, error } = await q.select().single();
+    if (error) throw error;
+    f.classList.remove('err');
+    if (antes) Object.assign(antes, data); else { d.mov.push(data); f.dataset.id = data.id; campo(f,'des').placeholder = 'Descripción'; }
+    if (!conceptos.includes(concepto)) conceptos.unshift(concepto);
+    if (!visible()){ if (state.mes === mes && state.vista === 'Mes') renderMes(); return; }
+    if (cont.lastElementChild.dataset.id) cont.insertAdjacentHTML('beforeend', filaHTML());
+    pintarTotales();
+  }
+  cont.addEventListener('focusin', e => e.target.closest('.fila').classList.add('abierta'));
+  cont.addEventListener('change', e => {
+    const f = e.target.closest('.fila'), t = e.target;
+    if (t.classList.contains('con')) t.value = t.value.trim().toUpperCase();
+    if (t.classList.contains('n')){
+      const v = numIn(t.value);
+      // Si escribes una suma en la cantidad, se guarda el desglose en la descripción.
+      if (v != null && t.classList.contains('cant') && esSuma(t.value) && !campo(f,'des').value.trim()) campo(f,'des').value = t.value.trim();
+      if (v != null) t.value = eur(v);
+    }
+    encolar(f, () => guardar(f));
+  });
+  cont.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    const f = e.target.closest('.fila'), sig = { con: 'cant', des: 'ret' }[e.target.classList.contains('con') ? 'con' : e.target.classList.contains('des') ? 'des' : ''];
+    const el = sig ? campo(f, sig) : f.nextElementSibling && campo(f.nextElementSibling, 'con');
+    if (el) el.focus(); else e.target.blur();
+  });
+  cont.addEventListener('click', e => {
+    if (!e.target.classList.contains('x')) return;
+    const f = e.target.closest('.fila');
+    if (!confirm(`¿Borrar «${campo(f,'con').value}»?`)) return;
+    encolar(f, async () => {
+      const id = +f.dataset.id;
+      const { error } = await sb.from('gastos_mov').delete().eq('id', id);
+      if (error) throw error;
+      f._borrada = true; d.mov = d.mov.filter(m => m.id !== id);
+      if (!visible()) return;
+      f.remove();
+      if (cont.children.length < FILAS) cont.insertAdjacentHTML('beforeend', filaHTML());
+      pintarTotales();
+    });
+  });
 }
 
 /* ---------- RESUMEN (año) ---------- */
@@ -298,14 +393,16 @@ async function renderResumen(){
   if (y !== state.anio || state.vista !== 'Resumen') return;
   const filas = MESES.map((n, i) => {
     const k = `${y}-${String(i+1).padStart(2,'0')}`;
-    const g = d.mov.filter(m => m.fecha.startsWith(k)).reduce((a,m) => a + neto(m), 0);
+    const g = datosMes(d, k).total;
     const ing = d.ing[k];
     return { k, n, g, ing, s: ing != null ? ing - g : null };
   });
   const usados = filas.filter(f => f.g || f.ing != null);
   const tg = filas.reduce((a,f) => a + f.g, 0), ti = filas.reduce((a,f) => a + (f.ing || 0), 0);
   const top = {};
-  d.mov.forEach(m => { const c = m.concepto.toUpperCase(); top[c] = (top[c] || 0) + neto(m); });
+  const sumar = (c, v) => { c = c.toUpperCase(); top[c] = (top[c] || 0) + v; };
+  d.mov.forEach(m => sumar(m.concepto, neto(m)));
+  d.fijos.filter(f => f.mes.slice(0,7) > ULT_EXCEL).forEach(f => sumar(f.concepto, Number(f.importe)));
   const topL = Object.entries(top).sort((a,b) => b[1]-a[1]).slice(0,12);
   $('#vResumen').innerHTML = !usados.length ? '<p class="empty">No hay datos de este año.</p>' : `
     <div class="card"><div class="kpis">
@@ -331,14 +428,14 @@ function graficaBarras(filas){
   const y = v => T + (1 - v / max) * (H - T - B);
   let s = '';
   for (let k = 0; k <= 3; k++){ const v = max * k / 3, yy = y(v).toFixed(1);
-    s += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#2a2f3a"/><text x="${L-4}" y="${yy}" dy="3.5" text-anchor="end" font-size="9" fill="#8a90a0">${v >= 1000 ? (v/1000).toFixed(1).replace('.',',') + 'k' : Math.round(v)}</text>`; }
+    s += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-4}" y="${yy}" dy="3.5" text-anchor="end" font-size="9" fill="var(--mut)">${v >= 1000 ? (v/1000).toFixed(1).replace('.',',') + 'k' : Math.round(v)}</text>`; }
   filas.forEach((f, i) => {
     const x = L + i * paso + paso * 0.12;
-    if (f.ing != null) s += `<rect x="${x.toFixed(1)}" y="${y(f.ing).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H-B-y(f.ing)).toFixed(1)}" rx="2" fill="#2fbf71" opacity=".55"/>`;
-    if (f.g) s += `<rect x="${(x+bw).toFixed(1)}" y="${y(f.g).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H-B-y(f.g)).toFixed(1)}" rx="2" fill="${f.ing != null && f.g > f.ing ? '#ff5a5a' : '#4f8cff'}"/>`;
-    s += `<text x="${(x+bw).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9" fill="#8a90a0">${f.n[0]}</text>`;
+    if (f.ing != null) s += `<rect x="${x.toFixed(1)}" y="${y(f.ing).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H-B-y(f.ing)).toFixed(1)}" rx="2" fill="var(--ok)" opacity=".55"/>`;
+    if (f.g) s += `<rect x="${(x+bw).toFixed(1)}" y="${y(f.g).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H-B-y(f.g)).toFixed(1)}" rx="2" fill="${f.ing != null && f.g > f.ing ? 'var(--bad)' : 'var(--acc)'}"/>`;
+    s += `<text x="${(x+bw).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9" fill="var(--mut)">${f.n[0]}</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}">${s}</svg><div style="font-size:12px;color:var(--mut);margin-top:4px"><span style="color:#2fbf71">■</span> Ingreso &nbsp; <span style="color:#4f8cff">■</span> Gastado</div>`;
+  return `<svg viewBox="0 0 ${W} ${H}">${s}</svg><div style="font-size:12px;color:var(--mut);margin-top:4px"><span style="color:var(--ok);opacity:.55">■</span> Ingreso &nbsp; <span style="color:var(--acc)">■</span> Gastado</div>`;
 }
 
 /* ---------- FIJOS (concepto × mes) ---------- */
@@ -384,10 +481,11 @@ async function renderFijos(){
   };
   $('#vFijos').querySelectorAll('.fx input').forEach(inp => inp.onchange = async () => {
     const v = numIn(inp.value), mes = `${y}-${String(+inp.dataset.m + 1).padStart(2,'0')}-01`, concepto = inp.dataset.c;
+    if (v === undefined){ toast(MAL); return renderFijos(); }
     const r = v ? await sb.from('gastos_fijos').upsert({ mes, concepto, importe: v, orden: Math.min(+inp.dataset.o, 999) }, { onConflict: 'user_id,mes,concepto' })
                 : await sb.from('gastos_fijos').delete().match({ mes, concepto });
     if (r.error) return toast('Error: ' + r.error.message);
-    renderFijos();
+    delete state.cache[y]; renderFijos();
   });
 }
 
@@ -422,6 +520,7 @@ async function renderAhorro(){
       : '<p class="empty">Apunta tu primer saldo.</p>'}</div>`;
   $('#aOk').onclick = async () => {
     const f = { fecha: $('#aFec').value, dinero: numIn($('#aDin').value) ?? 0, prepago: numIn($('#aPre').value) ?? 0 };
+    if (numIn($('#aDin').value) === undefined || numIn($('#aPre').value) === undefined) return toast(MAL);
     if (!f.fecha) return toast('Pon una fecha');
     const { error } = await sb.from('gastos_saldos').upsert(f, { onConflict: 'user_id,fecha' });
     if (error) return toast('Error: ' + error.message);
@@ -436,10 +535,10 @@ function graficaLinea(pts){
   const t = f => new Date(f + 'T12:00:00').getTime(), t0 = t(pts[0].f), t1 = t(pts[pts.length-1].f);
   const x = f => L + (t(f) - t0) / (t1 - t0 || 1) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
   let s = '';
-  for (let k = 0; k <= 3; k++){ const v = lo + (hi-lo)*k/3, yy = y(v).toFixed(1); s += `<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#2a2f3a"/><text x="${L-4}" y="${yy}" dy="3.5" text-anchor="end" font-size="9" fill="#8a90a0">${Math.round(v)}</text>`; }
-  s += `<text x="${L}" y="${H-5}" font-size="9" fill="#8a90a0">${fmtDia(pts[0].f)}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="9" fill="#8a90a0">${fmtDia(pts[pts.length-1].f)}</text>`;
+  for (let k = 0; k <= 3; k++){ const v = lo + (hi-lo)*k/3, yy = y(v).toFixed(1); s += `<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-4}" y="${yy}" dy="3.5" text-anchor="end" font-size="9" fill="var(--mut)">${Math.round(v)}</text>`; }
+  s += `<text x="${L}" y="${H-5}" font-size="9" fill="var(--mut)">${fmtDia(pts[0].f)}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="9" fill="var(--mut)">${fmtDia(pts[pts.length-1].f)}</text>`;
   const d = pts.map((p,i) => `${i ? 'L' : 'M'}${x(p.f).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}">${s}<path d="${d}" fill="none" stroke="#4f8cff" stroke-width="2"/></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}">${s}<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>`;
 }
 
 /* ---------- MÁS: importar y salir ---------- */

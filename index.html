@@ -77,6 +77,27 @@
   .anual{margin-bottom:28px;width:var(--cw);border:2px solid #334155;border-radius:6px;overflow:hidden;font-variant-numeric:tabular-nums}
   .anual h2{margin:0;height:26px;line-height:26px;font-size:14px;text-align:center;background:#334155;color:#fff}
   .anual .tot3{border-radius:0}
+  /* Fijos: una hoja por año (concepto × mes), apiladas como en TABLA_GASTOS */
+  .lienzo.lf{scroll-snap-type:none}
+  .anios{display:flex;flex-direction:column;gap:16px;width:max(100%,860px);max-width:1180px;margin:0 auto;padding:24px 0 40px}
+  .fh{--mut:#18202f;color:#18202f;font-weight:500;--n:28;--rh:clamp(17px,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),22px);
+    border:1px solid #64748b;border-radius:6px;font-size:13px;font-variant-numeric:tabular-nums;background:var(--panel)}
+  .fh h2{margin:0;height:var(--rh);line-height:var(--rh);font-size:14px;text-align:center;background:var(--band);border-radius:5px 5px 0 0;cursor:grab}
+  .fh.actual h2{background:var(--acc);color:#fff}
+  .fr{display:grid;grid-template-columns:minmax(112px,1.6fr) repeat(12,minmax(52px,1fr)) 68px 58px;height:var(--rh);border-bottom:1px solid var(--line);white-space:nowrap}
+  .fr>*{min-width:0;height:100%;line-height:var(--rh);padding:0 4px;text-align:right;overflow:hidden}
+  .fr>*+*{border-left:1px solid var(--line)}
+  .fr>:first-child{text-align:left;padding-left:10px;position:sticky;left:0;z-index:1;background:var(--panel);text-transform:uppercase}
+  .fr input{width:100%;border:0 solid var(--line);border-radius:0;outline:none;background:var(--panel);line-height:normal;text-overflow:ellipsis}
+  .fr input+input{border-left-width:1px}
+  .fr input:focus{background:#eaf1ff}
+  .fr.err input{background:#fdecec}
+  .fr.meses-f{background:var(--panel2);font-size:12px;font-weight:600}
+  .fr.meses-f>*{text-align:center}
+  .fr.meses-f>:first-child{background:var(--panel2);text-align:left}
+  .fr.suma{border-bottom:0;border-top:2px solid #9db2de;background:var(--band);font-weight:700;border-radius:0 0 5px 5px}
+  .fr.suma>:first-child{background:var(--band)}
+  .fr.suma>*{line-height:calc(var(--rh) - 2px)}
   .hoja.actual h2{background:var(--acc);color:#fff}
   .fijo summary,.fijo div,.fila{display:grid;grid-template-columns:var(--cols);align-items:center;height:var(--rh);border-bottom:1px solid var(--line)}
   .hoja .n{text-align:right}
@@ -273,7 +294,7 @@ function datosMes(d, mes){
   const excel = mes <= ULT_EXCEL, todos = d.mov.filter(m => m.fecha.startsWith(mes));
   const esGrupo = m => excel && GRUPOS.includes(m.concepto.toUpperCase());
   const fijos = excel ? todos.filter(esGrupo).map(m => ({ g: m.concepto.toUpperCase(), c: null, v: neto(m) }))
-                      : d.fijos.filter(f => f.mes.startsWith(mes)).map(f => ({ g: grupoDe(f.concepto.toUpperCase()), c: f.concepto, v: Number(f.importe) }));
+                      : d.fijos.filter(f => f.mes.startsWith(mes) && Number(f.importe)).map(f => ({ g: grupoDe(f.concepto.toUpperCase()), c: f.concepto, v: Number(f.importe) }));
   const movs = todos.filter(m => !esGrupo(m)).sort((a,b) => a.id - b.id);
   return { fijos, movs, total: fijos.reduce((a,f) => a + f.v, 0) + movs.reduce((a,m) => a + neto(m), 0) };
 }
@@ -285,11 +306,12 @@ $('#nextA').onclick = () => { state.anio++; render(); };
 function render(){
   ['Mes','Fijos','Resumen','Ahorro','Mas'].forEach(v => $('#v'+v).classList.toggle('hidden', v !== state.vista));
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.v === state.vista));
-  document.body.classList.toggle('enHoja', state.vista === 'Mes');
-  const anual = ['Fijos','Resumen'].includes(state.vista);
+  document.body.classList.toggle('enHoja', ['Mes','Fijos'].includes(state.vista));
+  const anual = state.vista === 'Resumen';
   $('#titulo').classList.toggle('hidden', anual);
   $('#navAnio').classList.toggle('hidden', !anual);
   if (state.vista === 'Mes') return renderMes();
+  if (state.vista === 'Fijos') return renderFijos();
   if (anual) $('#anio').textContent = state.anio;
   if (state.vista === 'Resumen') return renderResumen();
   if (state.vista === 'Fijos') return renderFijos();
@@ -301,7 +323,7 @@ function render(){
 // Cada mes es una hoja como la del Excel: fijos arriba, tabla editable debajo y total al pie.
 // Las filas se guardan solas al salir de la celda.
 const FILAS = 15;
-const lienzo = () => $('.lienzo');
+const lienzo = () => $('#vMes .lienzo');
 const campo = (f, c) => f.querySelector('.' + c);
 function filaHTML(m){
   return `<div class="fila"${m ? ` data-id="${m.id}"` : ''}>
@@ -458,7 +480,10 @@ function eventosLienzo(L){
     const el = c.contains('con') ? campo(f, 'cant') : c.contains('des') ? campo(f, 'ret') : f?.nextElementSibling && campo(f.nextElementSibling, 'con');
     if (el) el.focus(); else e.target.blur();
   });
-  // Arrastrar con el ratón mueve el lienzo desde cualquier sitio; un clic sin arrastrar entra en la celda.
+  arrastrar(L);
+}
+// Arrastrar con el ratón mueve el lienzo desde cualquier sitio; un clic sin arrastrar entra en la celda.
+function arrastrar(L){
   let a = null, movido = false;
   L.addEventListener('mousedown', e => {
     movido = false;
@@ -534,54 +559,122 @@ function graficaBarras(filas){
 }
 
 /* ---------- FIJOS (concepto × mes) ---------- */
-// Tabla como TABLA_GASTOS.xlsx: recibos y gastos que se repiten cada mes. Se edita celda a celda.
-const INI = ['E','F','M','A','M','J','J','A','S','O','N','D'];
-async function renderFijos(){
-  const y = state.anio;
-  let { data, error } = await sb.from('gastos_fijos').select('*').gte('mes', `${y}-01-01`).lte('mes', `${y}-12-01`);
-  if (error) return toast('Error: ' + error.message);
-  if (y !== state.anio || state.vista !== 'Fijos') return;
-  let nuevo = false;
-  if (!data.length){
-    // Año vacío: copiar los conceptos del año anterior (sin importes)
-    const r = await sb.from('gastos_fijos').select('concepto, orden').gte('mes', `${y-1}-01-01`).lte('mes', `${y-1}-12-01`);
-    data = []; const vistos = new Set();
-    (r.data || []).sort((a,b) => a.orden - b.orden).forEach(x => { if (!vistos.has(x.concepto)){ vistos.add(x.concepto); data.push({ concepto: x.concepto, orden: x.orden, mes: null, importe: 0 }); } });
-    nuevo = true;
-  }
-  const ord = {}; data.forEach(x => { ord[x.concepto] = Math.min(ord[x.concepto] ?? 1e9, x.orden); });
-  (state.fijosExtra?.[y] || []).forEach((c, i) => { if (!(c in ord)) ord[c] = 1000 + i; });
+// Como TABLA_GASTOS.xlsx: un bloque por año. Cada celda se guarda al salir. Se escribe un concepto nuevo en una fila vacía.
+const INI = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+const mesDe = (y, m) => `${y}-${String(m + 1).padStart(2,'0')}-01`;
+const celda = v => Number(v) ? eur(v) : '';
+function filaFija(c, vals){
+  return `<div class="fr fila-f" data-c="${esc(c)}"><input class="nom" autocomplete="off" autocapitalize="characters" aria-label="Concepto" value="${esc(c)}">${
+    INI.map((n, m) => `<input class="v" data-m="${m}" inputmode="text" autocomplete="off" aria-label="${n}" value="${celda(vals?.[m])}">`).join('')}<b class="ft"></b><span class="fm"></span></div>`;
+}
+function panelFijos(y){
+  const d = state.cache[y], ord = {}, val = {};
+  // Año sin datos: se proponen los conceptos del año anterior
+  const origen = d.fijos.length ? d.fijos : (state.cache[y-1]?.fijos || []);
+  origen.forEach(x => { ord[x.concepto] = Math.min(ord[x.concepto] ?? 1e9, x.orden); });
+  d.fijos.forEach(x => { (val[x.concepto] ??= [])[+x.mes.slice(5,7) - 1] = x.importe; });
   const conc = Object.keys(ord).sort((a,b) => ord[a] - ord[b] || a.localeCompare(b));
-  const val = {}; data.forEach(x => { if (x.mes) val[x.concepto + '|' + (+x.mes.slice(5,7) - 1)] = Number(x.importe); });
-  const totMes = INI.map((_, m) => conc.reduce((a,c) => a + (val[c+'|'+m] || 0), 0));
-  const mesesCon = totMes.filter(v => v).length || 1;
-  const fmtIn = v => v ? String(v).replace('.',',') : '';
-  $('#vFijos').innerHTML = `
-    <div class="card">
-      ${nuevo && conc.length ? `<p style="font-size:13px;color:var(--mut);margin:0 0 8px">Año nuevo: conceptos copiados de ${y-1}. Rellena los importes.</p>` : ''}
-      ${conc.length ? `<div class="fx"><table>
-        <tr><th>Concepto</th>${INI.map(i => `<th>${i}</th>`).join('')}<th>Total</th><th>Media</th></tr>
-        ${conc.map(c => { const t = INI.reduce((a,_,m) => a + (val[c+'|'+m] || 0), 0);
-          return `<tr><td>${esc(c)}</td>${INI.map((_, m) => `<td><input inputmode="decimal" data-c="${esc(c)}" data-m="${m}" data-o="${ord[c]}" value="${fmtIn(val[c+'|'+m])}"></td>`).join('')}<td class="n">${eur0(t)}</td><td class="n">${eur0(t / 12)}</td></tr>`; }).join('')}
-        <tr class="tot"><td>Total</td>${totMes.map(v => `<td>${v ? eur0(v) : ''}</td>`).join('')}<td>${eur0(totMes.reduce((a,b) => a+b, 0))}</td><td>${eur0(totMes.reduce((a,b) => a+b, 0) / mesesCon)}</td></tr>
-      </table></div>` : '<p class="empty">No hay gastos fijos este año.</p>'}
-      <div class="r" style="display:flex;gap:8px;margin-top:10px">
-        <input class="in" id="nuevoFijo" placeholder="Nuevo concepto (ej. LUZ)">
-        <button class="btn" id="addFijo">Añadir</button>
-      </div>
-    </div>`;
-  $('#addFijo').onclick = () => {
-    const c = $('#nuevoFijo').value.trim().toUpperCase(); if (!c) return;
-    state.fijosExtra ??= {}; (state.fijosExtra[y] ??= []).push(c); renderFijos();
-  };
-  $('#vFijos').querySelectorAll('.fx input').forEach(inp => inp.onchange = async () => {
-    const v = numIn(inp.value), mes = `${y}-${String(+inp.dataset.m + 1).padStart(2,'0')}-01`, concepto = inp.dataset.c;
-    if (v === undefined){ toast(MAL); return renderFijos(); }
-    const r = v ? await sb.from('gastos_fijos').upsert({ mes, concepto, importe: v, orden: Math.min(+inp.dataset.o, 999) }, { onConflict: 'user_id,mes,concepto' })
-                : await sb.from('gastos_fijos').delete().match({ mes, concepto });
-    if (r.error) return toast('Error: ' + r.error.message);
-    delete state.cache[y]; renderFijos();
+  return `<section class="fh${y === +hoy().slice(0,4) ? ' actual' : ''}" data-y="${y}" style="--n:${conc.length + 6}">
+    <h2>${y}</h2>
+    <div class="fr meses-f"><span>Concepto</span>${INI.map(i => `<span>${i}</span>`).join('')}<span>TOTAL</span><span>MEDIA</span></div>
+    <div class="filas-f">${conc.map(c => filaFija(c, val[c])).join('')}${filaFija('').repeat(3)}</div>
+    <div class="fr suma"><span>TOTAL</span>${INI.map(() => '<span class="sm"></span>').join('')}<b class="st"></b><span class="sd"></span></div>
+  </section>`;
+}
+function totalesFijos(panel){
+  const f = state.cache[+panel.dataset.y]?.fijos; if (!f) return;
+  const mes = Array(12).fill(0), por = {};
+  f.forEach(x => { const v = Number(x.importe); mes[+x.mes.slice(5,7) - 1] += v; por[x.concepto] = (por[x.concepto] || 0) + v; });
+  panel.querySelectorAll('.fila-f').forEach(row => {
+    const t = por[row.dataset.c] || 0;
+    campo(row,'ft').textContent = celda(t); campo(row,'fm').textContent = celda(t / 12);
   });
+  const total = mes.reduce((a,b) => a + b, 0), con = mes.filter(v => v).length || 1;
+  panel.querySelectorAll('.sm').forEach((el, i) => el.textContent = celda(mes[i]));
+  campo(panel,'st').textContent = eur(total); campo(panel,'sd').textContent = eur(total / con);
+}
+async function renderFijos(){
+  const caja = $('#vFijos'), act = +hoy().slice(0,4);
+  if (!caja.querySelector('.lienzo')) caja.innerHTML = '<p class="empty">Cargando…</p>';
+  let anios;
+  try {
+    await datosTodos();
+    anios = [...new Set([...state.anios, act, act + 1])].sort();
+    for (const y of anios){ const d = await datosAnio(y); if (d.error) throw d.error; }
+  } catch (e){ caja.innerHTML = `<p class="empty">No se han podido cargar los gastos fijos.<br>${esc(e.message)}</p>`; return; }
+  if (state.vista !== 'Fijos') return;
+  anios = anios.filter(y => y >= act || state.cache[y].fijos.length);
+  caja.innerHTML = `<div class="lienzo lf"><div class="anios">${anios.map(panelFijos).join('')}</div></div>`;
+  const L = caja.querySelector('.lienzo');
+  L.querySelectorAll('.fh').forEach(totalesFijos);
+  L.addEventListener('change', e => {
+    const t = e.target, row = t.closest('.fila-f'), panel = t.closest('.fh');
+    encolar(row, () => t.classList.contains('nom') ? guardarConcepto(row, panel) : guardarCelda(t, row, panel));
+  });
+  L.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    const sig = e.target.closest('.fila-f').nextElementSibling?.children[[...e.target.parentElement.children].indexOf(e.target)];
+    if (sig) sig.focus(); else e.target.blur();
+  });
+  arrastrar(L);
+  const h = L.querySelector('.fh.actual');
+  L.scrollTo({ top: h.offsetTop - L.offsetTop - Math.max(0, (L.clientHeight - h.offsetHeight) / 2), left: 0, behavior: 'instant' });
+}
+async function ponerFijo(d, mes, concepto, importe, orden){
+  const { error } = await sb.from('gastos_fijos').upsert({ mes, concepto, importe, orden }, { onConflict: 'user_id,mes,concepto' });
+  if (error) throw error;
+  const x = d.fijos.find(f => f.mes === mes && f.concepto === concepto);
+  if (x) x.importe = importe; else d.fijos.push({ mes, concepto, importe, orden });
+}
+// Antes de tocar un año que solo tiene conceptos propuestos, se guardan todos para que no desaparezcan.
+async function fijarPropuestos(d, panel){
+  if (d.fijos.length) return;
+  const filas = [...panel.querySelectorAll('.fila-f')].filter(f => f.dataset.c);
+  for (let i = 0; i < filas.length; i++) await ponerFijo(d, mesDe(+panel.dataset.y, 0), filas[i].dataset.c, 0, i);
+}
+const ordenDe = (d, row) => d.fijos.find(f => f.concepto === row.dataset.c)?.orden ?? Math.min(999, [...row.parentElement.children].indexOf(row));
+async function guardarCelda(inp, row, panel){
+  const y = +panel.dataset.y, d = await datosAnio(y), v = numIn(inp.value), c = row.dataset.c, mes = mesDe(y, +inp.dataset.m);
+  if (v === undefined){ inp.value = celda(d.fijos.find(f => f.mes === mes && f.concepto === c)?.importe); return toast(MAL); }
+  inp.value = celda(v);
+  if (!c){ if (v) toast('Falta el concepto'); return; }
+  await fijarPropuestos(d, panel);
+  // El concepto existe mientras tenga alguna fila: la última se deja a 0 en vez de borrarla.
+  if (v || !d.fijos.some(f => f.concepto === c && f.mes !== mes)) await ponerFijo(d, mes, c, v || 0, ordenDe(d, row));
+  else {
+    const { error } = await sb.from('gastos_fijos').delete().match({ mes, concepto: c });
+    if (error) throw error;
+    d.fijos = d.fijos.filter(f => !(f.mes === mes && f.concepto === c));
+  }
+  row.classList.remove('err'); totalesFijos(panel);
+}
+async function guardarConcepto(row, panel){
+  const y = +panel.dataset.y, d = await datosAnio(y), inp = campo(row,'nom'), antes = row.dataset.c;
+  const nombre = inp.value.trim().toUpperCase(), celdas = [...row.querySelectorAll('.v')];
+  inp.value = nombre;
+  if (nombre === antes.toUpperCase()){ inp.value = antes; return; }
+  if (nombre && [...panel.querySelectorAll('.fila-f')].some(f => f !== row && f.dataset.c.toUpperCase() === nombre)){ inp.value = antes; return toast('Ese concepto ya está en ' + y); }
+  if (!nombre && !antes) return;
+  if (!nombre && celdas.some(i => numIn(i.value))){ inp.value = antes; return toast('Vacía también los importes para quitar el concepto'); }
+  await fijarPropuestos(d, panel);
+  const enAnio = q => q.gte('mes', `${y}-01-01`).lte('mes', `${y}-12-01`);
+  if (!nombre){
+    const { error } = await enAnio(sb.from('gastos_fijos').delete().eq('concepto', antes));
+    if (error) throw error;
+    d.fijos = d.fijos.filter(f => f.concepto !== antes); row.remove();
+  } else if (antes){
+    const { error } = await enAnio(sb.from('gastos_fijos').update({ concepto: nombre }).eq('concepto', antes));
+    if (error) throw error;
+    d.fijos.forEach(f => { if (f.concepto === antes) f.concepto = nombre; }); row.dataset.c = nombre;
+  } else {
+    const orden = Math.min(999, d.fijos.reduce((a,f) => Math.max(a, f.orden + 1), 0));
+    row.dataset.c = nombre;
+    await ponerFijo(d, mesDe(y, 0), nombre, numIn(celdas[0].value) || 0, orden);
+    for (let m = 1; m < 12; m++){ const v = numIn(celdas[m].value); if (v) await ponerFijo(d, mesDe(y, m), nombre, v, orden); }
+    row.parentElement.insertAdjacentHTML('beforeend', filaFija(''));
+  }
+  totalesFijos(panel);
 }
 
 /* ---------- AHORRO ---------- */

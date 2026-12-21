@@ -261,6 +261,13 @@
   .asa{position:absolute;width:9px;height:9px;background:var(--acc);border:1px solid #fff;cursor:crosshair;z-index:2}
 #vHist{height:calc(100dvh - 61px - env(safe-area-inset-top) - env(safe-area-inset-bottom));box-sizing:border-box;padding:18px 0;display:flex;flex-direction:column;gap:12px}
 .hgraf{flex:3;min-height:0;border:1px solid #475569;border-radius:10px;overflow:hidden}.hgraf.hbar{flex:2}
+.fh .fr.suma{border-color:#b45309}
+.fh .fr.suma>*{background:#fde8c2}
+.fh .fr.suma>:first-child,.fh .fr.suma>:nth-child(n+14){background:#fbd48a}
+.fnotas{margin-top:11px;border:1px solid #475569;border-radius:8px;overflow:hidden;background:#fff}
+.fnotas input{display:block;width:100%;box-sizing:border-box;height:var(--rh);border:0;border-radius:0;border-bottom:1px solid #dbe1ea;outline:none;padding:0 16px;font:inherit;color:#18202f;background:transparent}
+.fnotas input:last-child{border-bottom:0}
+.fnotas input:focus{background:#eaf1ff}
 
 </style>
 </head>
@@ -742,6 +749,7 @@ const SECCIONES = [
 ];
 const seccionDe = c => ({ ALQUILER:'alquiler', COMIDA:'comida', RECIBOS:'recibos', GASTOS:'otros' })[grupoDe(c.toUpperCase())];
 const celdasSuma = () => `${INI.map(() => '<span class="sm"></span>').join('')}<b class="st"></b><span class="sd"></span>`;
+const NOTAS_FIJOS = 4;
 function panelFijos(y){
   const d = state.cache[y], ord = {}, val = {};
   // Año sin datos: se proponen los conceptos del año anterior
@@ -749,7 +757,7 @@ function panelFijos(y){
   origen.forEach(x => { ord[x.concepto] = Math.min(ord[x.concepto] ?? 1e9, x.orden); });
   d.fijos.forEach(x => { (val[x.concepto] ??= [])[+x.mes.slice(5,7) - 1] = x.importe; });
   const conc = Object.keys(ord).sort((a,b) => ord[a] - ord[b] || a.localeCompare(b));
-  let n = 2;   // cabecera y total
+  let n = 2 + NOTAS_FIJOS + 1;   // cabecera, total y notas
   const secciones = SECCIONES.map(sec => {
     const hay = conc.filter(c => seccionDe(c) === sec.id);
     const base = sec.base.map(b => hay.find(c => c.toUpperCase() === b) || b);
@@ -763,6 +771,7 @@ function panelFijos(y){
     <div class="fr meses-f"><span></span>${INI.map(i => `<span>${i}</span>`).join('')}<span>TOTAL</span><span>MEDIA</span></div>
     ${secciones}
     <div class="fr suma"><span>Mensual</span>${celdasSuma()}</div>
+    <div class="fnotas">${Array.from({length:NOTAS_FIJOS}, (_, i) => `<input class="nt" data-o="${i}" aria-label="Nota ${i+1}">`).join('')}</div>
   </section>`;
 }
 function totalesFijos(panel){
@@ -788,9 +797,10 @@ async function renderFijos(){
   const caja = $('#vFijos'), act = +hoy().slice(0,4);
   if (!caja.querySelector('.lienzo')) caja.innerHTML = '<p class="empty">Cargando…</p>';
   const y = state.anioFijos ||= act;
-  let anios;
+  let anios, notas;
   try {
     await datosTodos();
+    notas = await todas('gastos_notas', 'anio', 'orden');
     anios = [...new Set([...state.anios, act, act + 1])].sort();
     for (const a of [y - 1, y]){ const d = await datosAnio(a); if (d.error) throw d.error; }
   } catch (e){ caja.innerHTML = `<p class="empty">No se han podido cargar los gastos fijos.<br>${esc(e.message)}</p>`; return; }
@@ -800,15 +810,21 @@ async function renderFijos(){
     anios.map(a => `<button type="button" data-a="${a}" class="${a === y ? 'on' : ''}">${a}</button>`).join('')}</div></div>${panelFijos(y)}</div></div>`;
   const L = caja.querySelector('.lienzo'), panel = L.querySelector('.fh');
   totalesFijos(panel);
+  notas.filter(x => x.anio === y).forEach(x => { const i = panel.querySelector(`.nt[data-o="${x.orden}"]`); if (i) i.value = x.texto; });
   state.cache[y].fijos.filter(f => f.negrita).forEach(f => panel.querySelector(`.fila-f[data-c="${CSS.escape(f.concepto)}"] .v[data-m="${+f.mes.slice(5,7) - 1}"]`)?.classList.add('b'));
   L.querySelector('.fsel').addEventListener('click', e => { const a = +e.target.dataset.a; if (a){ state.anioFijos = a; renderFijos(); } });
   L.addEventListener('change', e => {
     const t = e.target, row = t.closest('.fila-f');
+    if (t.classList.contains('nt')) return encolar(t, async () => {
+      const { error } = await sb.from('gastos_notas').upsert({ anio: y, orden: +t.dataset.o, texto: t.value }, { onConflict: 'user_id,anio,orden' });
+      if (error) throw error;
+    });
     encolar(row, () => t.classList.contains('nom') ? guardarConcepto(row, panel) : guardarCelda(t, row, panel));
   });
   L.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
     e.preventDefault();
+    if (e.target.classList.contains('nt')){ const s = e.target.nextElementSibling; if (s) s.focus(); else e.target.blur(); return; }
     const todas = [...panel.querySelectorAll('.fila-f')], row = e.target.closest('.fila-f');
     const sig = todas[todas.indexOf(row) + 1]?.children[[...row.children].indexOf(e.target)];
     if (sig) sig.focus(); else e.target.blur();

@@ -232,7 +232,9 @@
   .ar.cab>:first-child,.ar.cab>:last-child{border-radius:8px 0 0 0}
   .ar.cab>:nth-child(8),.ar.cab>:last-child{border-radius:0 8px 0 0}
   .ar.cab>:nth-child(n+6):nth-child(-n+8){background:#334155}
-  .ar.hoy>*:not(:nth-child(9)){font-weight:800;box-shadow:inset 0 2px 0 var(--acc),inset 0 -2px 0 var(--acc)}
+  .ar.neg>*{font-weight:800}
+  .ar[data-d]>:first-child{cursor:pointer;user-select:none}
+  .ar.hoy>*:not(:nth-child(9)){box-shadow:inset 0 2px 0 var(--acc),inset 0 -2px 0 var(--acc)}
   .agraf{flex:1;min-height:150px;border:1px solid #475569;border-radius:8px;overflow:hidden;position:relative}
   .agraf svg{position:absolute;inset:0;display:block}
   .agraf p{text-align:center;color:#64748b;margin-top:40px}
@@ -841,7 +843,7 @@ function pintarAhorro(){
   let filas = '';
   for (let d = 1; d <= dias; d++){
     const [a, b] = celdas(iso(y, m, d), true), [c, e] = celdas(iso(py, pm, Math.min(d, pdias)), false)   // mes anterior: solo lectura;
-    filas += `<div class="ar${iso(y,m,d) === hoy() ? ' hoy' : ''}" data-d="${d}"><span>${d}</span>${a}<span>+</span>${b}<span>−</span>${c}<span>+</span>${e}<span></span><b></b></div>`;
+    filas += `<div class="ar${iso(y,m,d) === hoy() ? ' hoy' : ''}${ah.saldos[iso(y,m,d)]?.negrita ? ' neg' : ''}" data-d="${d}"><span title="Negrita">${d}</span>${a}<span>+</span>${b}<span>−</span>${c}<span>+</span>${e}<span></span><b></b></div>`;
   }
   const lista = (id, titulo) => `<div class="al"><h4>${titulo}</h4><section>${Array.from({length: APARTADOS[id]}, (_, i) => {
     const x = ah.ap.find(a => a.lista === id && a.orden === i);
@@ -864,6 +866,17 @@ function pintarAhorro(){
     else if (t.classList.contains('sNom')) encolar(t, () => guardarApartado('nomina', 0, 'NOMINA', t));
     else { const f = t.closest('[data-l]'); encolar(f, () => guardarApartado(f.dataset.l, +f.dataset.o, f.querySelector('.ac').value.trim(), f.querySelector('.ai'))); }
   });
+  // Pulsar el día pone o quita la negrita de toda la fila.
+  A.addEventListener('click', e => {
+    const num = e.target.closest('.ar[data-d] > :first-child'); if (!num) return;
+    const row = num.parentElement, fecha = row.querySelector('input').dataset.f;
+    encolar(row, async () => {
+      if (!ah.saldos[fecha]) return toast('Ese día todavía no tiene datos');
+      const negrita = !ah.saldos[fecha].negrita;
+      await ponerSaldo(fecha, { negrita });
+      row.classList.toggle('neg', negrita);
+    });
+  });
   A.addEventListener('focusin', e => e.target.tagName === 'INPUT' && setTimeout(() => e.target.select()));
   A.addEventListener('keydown', e => {
     const t = e.target; if (e.key !== 'Enter' || t.tagName !== 'INPUT') return;
@@ -878,7 +891,7 @@ async function ponerSaldo(fecha, cambios){
   const f = { fecha, dinero: Number(antes.dinero), prepago: Number(antes.prepago), ...cambios };
   const { error } = await sb.from('gastos_saldos').upsert(f, { onConflict: 'user_id,fecha' });
   if (error) throw error;
-  ah.saldos[fecha] = f;
+  ah.saldos[fecha] = { ...antes, ...f };
 }
 async function guardarSaldo(inp){
   const { f: fecha, k } = inp.dataset, v = numIn(inp.value);

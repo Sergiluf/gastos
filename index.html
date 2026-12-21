@@ -69,7 +69,7 @@
   .lienzo.moviendo *{cursor:grabbing!important}
   .meses{display:grid;gap:16px;width:max-content;--cw:min(404px,100cqw);padding:0 calc((100cqw - var(--cw)) / 2)}
   @media (max-width:699px){ .lienzo{scroll-snap-type:x mandatory} .hoja{scroll-snap-align:center} }
-  .hoja{--rh:clamp(15px,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),21px);width:var(--cw);content-visibility:auto;contain-intrinsic-height:auto calc(var(--rh) * var(--n) + 44px);
+  .hoja{--rh:clamp(15px,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),22px);width:var(--cw);content-visibility:auto;contain-intrinsic-height:auto calc(var(--rh) * var(--n) + 44px);
     border:1px solid #64748b;border-radius:6px;font-size:min(13px,calc(var(--rh) * .72));font-variant-numeric:tabular-nums;background:var(--panel)}
   /* cantidad y retorno: lo justo para 999,99; el resto para concepto y descripción */
   .hoja>*{--cols:minmax(0,151fr) 58px minmax(0,135fr) 58px;--px:6px}
@@ -80,8 +80,8 @@
   .hoja.actual h2{background:var(--acc);color:#fff}
   .fijo summary,.fijo div,.fila{display:grid;grid-template-columns:var(--cols);align-items:center;height:var(--rh);border-bottom:1px solid var(--line)}
   .hoja .n{text-align:right}
-  .hoja .fijo summary>*,.hoja .fijo div>*,.fila.cab>*,.fila input{padding:0 var(--px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hoja .fijo summary>*,.hoja .fijo div>*,.fila.cab>*{height:100%;line-height:var(--rh)}
+  .hoja .fijo summary>*,.hoja .fijo div>*,.fila input{padding:0 var(--px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hoja .fijo summary>*,.hoja .fijo div>*{height:100%;line-height:var(--rh)}
   .hoja .fijo summary>*+*,.hoja .fijo div>*+*,.hoja .fila>*+*{border-left:1px solid var(--line)}
   .fijo summary{list-style:none}
   .fijo summary::-webkit-details-marker{display:none}
@@ -94,23 +94,18 @@
   .hoja .fijo div>:first-child{padding-left:26px}
   .filas{border-top:2px solid #9db2de;margin-top:-1px}
   .fila input{width:100%;height:100%;border:0 solid var(--line);background:transparent;outline:none;border-radius:0}
-  .fila input::placeholder{color:transparent}
-  .fila.abierta input::placeholder{color:#a5adbb}
-  .fila input:focus{box-shadow:inset 0 0 0 2px var(--acc)}
+  .fila input:focus{background:#eaf1ff;box-shadow:inset 0 -2px var(--acc)}
   .fila .ret{color:var(--ok)}
   .fila input.des{color:var(--mut)}
   .fila.err{background:#fdecec}
-  .fila.cab{font-size:.92em;font-weight:600;color:var(--mut);background:var(--panel2)}
   .tot3{box-sizing:border-box;height:43px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--band);border-radius:0 0 5px 5px;padding:3px 0 4px;text-align:center}
   .tot3 small{display:block;font-size:11px;line-height:14px;color:var(--mut)}
   .tot3 b,.tot3 input{display:block;margin:0 auto;height:22px;line-height:22px;font-size:16px;font-weight:700}
   .tot3 input{width:100px;text-align:center;border:1px solid #c3d0ec;border-radius:6px;background:#fff;padding:0 4px;outline:none;line-height:normal}
   .tot3 input:focus{border-color:var(--acc)}
   .hoja .fijo summary>.n,.hoja .fijo div>.n,.hoja .fila .n{padding:0 4px}
-  .hoja .fila.cab .n{font-size:11px}
   .hoja .fijo span,.hoja .con{text-transform:uppercase}
-  .hoja .fijo summary>:first-child,.hoja .fila.cab>:first-child,.hoja .fila .con{padding-left:10px}
-  @media (max-width:440px){ .hoja .fila.cab{font-size:.85em} }
+  .hoja .fijo summary>:first-child,.hoja .fila .con{padding-left:10px}
   .fila>*{grid-row:1} .fila>:nth-child(1){grid-column:1} .fila>:nth-child(2){grid-column:2} .fila>:nth-child(3){grid-column:3} .fila>:nth-child(4){grid-column:4}
   .empty{text-align:center;color:var(--mut);padding:24px 10px}
   h3{font-size:14px;margin:0 0 8px;color:var(--mut);font-weight:600}
@@ -310,15 +305,14 @@ function filaHTML(m){
   return `<div class="fila"${m ? ` data-id="${m.id}"` : ''}>
     <input class="con" autocomplete="off" autocapitalize="characters" enterkeyhint="next" aria-label="Concepto" value="${esc(m?.concepto)}">
     <input class="n cant" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Cantidad" value="${m ? eur(m.cantidad) : ''}">
-    <input class="des" autocomplete="off" enterkeyhint="next" aria-label="Descripción" placeholder="${m ? 'Descripción' : ''}" value="${esc(m?.descripcion)}">
+    <input class="des" autocomplete="off" enterkeyhint="next" aria-label="Descripción" value="${esc(m?.descripcion)}">
     <input class="n ret" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Retorno" value="${m && Number(m.recupero) ? eur(m.recupero) : ''}">
   </div>`;
 }
 function hojaHTML(mes, h, filas){
   const [y, m] = mes.split('-');
-  return `<section class="hoja${mes === hoy().slice(0,7) ? ' actual' : ''}" data-mes="${mes}" style="--n:${filas + GRUPOS.length + 2}">
+  return `<section class="hoja${mes === hoy().slice(0,7) ? ' actual' : ''}" data-mes="${mes}" style="--n:${filas + GRUPOS.length + 1}">
     <h2>${MESES[m-1]} ${y}</h2>
-    <div class="fila cab"><span>Concepto</span><span class="n">Cantidad</span><span class="des">Descripción</span><span class="n">Retorno</span></div>
     <div>${GRUPOS.map(g => { const l = h.fijos.filter(f => f.g === g), t = l.reduce((a,f) => a + f.v, 0), det = l.filter(f => f.c);
       return `<details class="fijo${det.length ? ' con' : ''}${t ? '' : ' cero'}"><summary tabindex="-1"><span>${g}</span><b class="n">${eur(t)}</b><i></i><i></i></summary>${det.map(f => `<div><span>${esc(f.c)}</span><span class="n">${eur(f.v)}</span><i></i><i></i></div>`).join('')}</details>`; }).join('')}</div>
     <div class="filas">${h.movs.map(filaHTML).join('')}${filaHTML().repeat(filas - h.movs.length)}</div>
@@ -350,7 +344,7 @@ function pintarAnio(y){
 function anadirFila(mes){
   document.querySelectorAll(`.hoja[data-mes$="${mes.slice(4)}"]`).forEach(h => {
     campo(h, 'filas').insertAdjacentHTML('beforeend', filaHTML());
-    h.style.setProperty('--n', campo(h, 'filas').children.length + GRUPOS.length + 2);
+    h.style.setProperty('--n', campo(h, 'filas').children.length + GRUPOS.length + 1);
   });
 }
 async function renderMes(){
@@ -370,7 +364,8 @@ async function renderMes(){
   $('#vMes').innerHTML = `<div class="lienzo"><div class="meses" style="grid-template-columns:repeat(${anios.length},var(--cw))">${html}</div></div>`;
   document.querySelectorAll('.hoja').forEach(pintarTotales);
   eventosLienzo(lienzo());
-  irA(state.mes);
+  const mes = state.mes; irA(mes);
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (lienzo()) irA(mes); })); // al pintarse los meses vecinos la altura puede variar 1-2 px
 }
 
 /* desplazamiento: state.mes es el mes que queda en el centro de la pantalla */
@@ -425,7 +420,7 @@ async function guardarFila(f, hoja){
   const { data, error } = await q.select().single();
   if (error) throw error;
   f.classList.remove('err');
-  if (antes) Object.assign(antes, data); else { d.mov.push(data); f.dataset.id = data.id; campo(f,'des').placeholder = 'Descripción'; }
+  if (antes) Object.assign(antes, data); else { d.mov.push(data); f.dataset.id = data.id; }
   if (!hoja.isConnected){ if (state.vista === 'Mes') renderMes(); return; }
   if (f.parentElement.lastElementChild.dataset.id) anadirFila(mes);
   pintarTotales(hoja);
@@ -442,10 +437,6 @@ async function guardarIngreso(inp, hoja){
 function eventosLienzo(L){
   let raf = 0;
   L.addEventListener('scroll', () => { raf ||= requestAnimationFrame(() => { raf = 0; alDesplazar(); }); }, { passive: true });
-  L.addEventListener('focusin', e => {
-    L.querySelector('.abierta')?.classList.remove('abierta');
-    e.target.closest('.filas .fila')?.classList.add('abierta');
-  });
   L.addEventListener('change', e => {
     const t = e.target, hoja = t.closest('.hoja'), f = t.closest('.fila');
     if (t.classList.contains('ingreso')) return guardarIngreso(t, hoja);

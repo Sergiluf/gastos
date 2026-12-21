@@ -916,7 +916,7 @@ function totalesAhorro(){
     row.querySelector('b').textContent = v == null ? '' : num0(v);
     if (v != null) pts.push({ d: +row.dataset.d, v });
   });
-  const ult = Object.keys(ah.saldos).filter(x => x <= hoy()).sort().pop();
+  const ult = Object.keys(ah.saldos).sort().pop();
   const banco = ult ? Number(ah.saldos[ult].dinero) : 0, nom = Number(ah.ap.find(a => a.lista === 'nomina')?.importe || 0);
   const pre = sumaLista('prepago'), ran = sumaLista('random');
   $('#vAhorro .sBanco').textContent = num0(banco); $('#vAhorro .sPre').textContent = num0(pre);

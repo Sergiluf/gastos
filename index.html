@@ -823,14 +823,15 @@ async function renderFijos(){
   const L = caja.querySelector('.lienzo'), panel = L.querySelector('.fh');
   totalesFijos(panel);
   notas.filter(x => x.anio === y).forEach(x => { const i = panel.querySelector(`.nt[data-o="${x.orden}"]`); if (i) i.value = x.texto; });
-  // Las casillas de notas crecen con su contenido: sin barra de desplazamiento.
+  // Las casillas de notas ocupan lo que queda de pantalla y crecen si el texto pide más: sin barra de desplazamiento.
   const cajaNotas = panel.querySelector('.fnotas');
   const ajustar = () => {
     cajaNotas.style.height = '';
     const alto = Math.max(...[...cajaNotas.querySelectorAll('textarea')].map(t => t.scrollHeight + 3));
-    if (alto > cajaNotas.offsetHeight) cajaNotas.style.height = alto + 'px';
+    const hueco = L.clientHeight - (cajaNotas.getBoundingClientRect().top - L.getBoundingClientRect().top + L.scrollTop) - 14;
+    cajaNotas.style.height = Math.max(alto, hueco, cajaNotas.offsetHeight) + 'px';
   };
-  ajustar(); cajaNotas.addEventListener('input', ajustar);
+  ajustar(); cajaNotas.addEventListener('input', ajustar); new ResizeObserver(ajustar).observe(L);
   state.cache[y].fijos.filter(f => f.negrita).forEach(f => panel.querySelector(`.fila-f[data-c="${CSS.escape(f.concepto)}"] .v[data-m="${+f.mes.slice(5,7) - 1}"]`)?.classList.add('b'));
   L.querySelector('.fsel').addEventListener('click', e => { const a = +e.target.dataset.a; if (a){ state.anioFijos = a; renderFijos(); } });
   L.addEventListener('change', e => {

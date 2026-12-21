@@ -200,6 +200,51 @@
   .fh .fsec .fr:last-child>:first-child,.fh .fr.suma>:first-child,.fh .fsec .fr:last-child>:nth-child(14),.fh .fr.suma>:nth-child(14),.fh .fr.meses-f>:nth-child(2),.fh .fr.meses-f>:nth-child(14){border-bottom-left-radius:8px}
   .fh .fsec .fr:first-child>:nth-child(13),.fh .fr.suma>:nth-child(13),.fh .fsec .fr:first-child>:last-child,.fh .fr.suma>:last-child,.fh .fr.meses-f>:nth-child(13),.fh .fr.meses-f>:last-child{border-top-right-radius:8px}
   .fh .fsec .fr:last-child>:nth-child(13),.fh .fr.suma>:nth-child(13),.fh .fsec .fr:last-child>:last-child,.fh .fr.suma>:last-child,.fh .fr.meses-f>:nth-child(13),.fh .fr.meses-f>:last-child{border-bottom-right-radius:8px}
+  /* Ahorro: tabla diaria a la izquierda, gráfica y reparto a la derecha, sin scroll vertical */
+  .ah{--rh:clamp(14px,calc((100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 102px) / 31),22px);display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:18px;max-width:1340px;margin:0 auto;
+    height:calc(100dvh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:8px 12px 6px;color:#18202f;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+  .ah>div{display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px}
+  .ah>div:first-child{gap:6px}
+  .ah .ar{font-size:min(13px,calc(var(--rh) - 3px))}
+  .ar[data-d]:last-child>*{border-bottom:1px solid #475569}
+  .ar[data-d]:last-child>:nth-child(9){border:0}
+  .anav{display:flex;align-items:center;gap:10px}
+  .anav b{min-width:150px;text-align:center;font-size:15px}
+  .anav button{border:1px solid var(--line);background:var(--panel2);border-radius:8px;width:30px;height:24px;line-height:1;cursor:pointer;font:inherit;font-size:16px}
+  .ar{display:grid;grid-template-columns:34px minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1fr) 12px 76px;height:var(--rh)}
+  .ar>*{height:100%;line-height:calc(var(--rh) - 1px);text-align:center;min-width:0;background:var(--t,#e8f0fe);border-bottom:1px solid #fff;overflow:hidden}
+  .ar>:nth-child(n+6):nth-child(-n+8){background:#eef1f6}
+  .ar>:first-child{background:#cfdefc;font-weight:700;border-left:1px solid #475569}
+  .ar>:nth-child(8){border-right:1px solid #475569}
+  .ar>:nth-child(9){background:transparent;border:0}
+  .ar>:last-child{background:#cbd8f5;font-weight:700;border:1px solid #475569;border-width:0 1px 1px}
+  .ar input,.al input,.as input{width:100%;border:0 solid #fff;border-radius:0;outline:none;font:inherit;color:inherit;text-align:center;padding:0 4px}
+  .ar input{border-bottom-width:1px}
+  .ar input:focus,.al input:focus,.as input:focus{background:#fff;box-shadow:inset 0 0 0 1px var(--acc)}
+  .ar input:disabled{color:#94a3b8}
+  .ar.cab>*,.al h4,.as span{background:#334155;color:#fff;font-weight:700;font-size:12px;border-color:#475569}
+  .ar.cab{height:26px}
+  .ar.cab>*{line-height:25px}
+  .ar.cab>:nth-child(9){background:transparent}
+  .ar.cab>:first-child,.ar.cab>:last-child{border-radius:8px 0 0 0}
+  .ar.cab>:nth-child(8),.ar.cab>:last-child{border-radius:0 8px 0 0}
+  .ar.cab>:nth-child(n+6):nth-child(-n+8){background:#334155}
+  .ar.hoy>*:not(:nth-child(9)){font-weight:800;box-shadow:inset 0 2px 0 var(--acc),inset 0 -2px 0 var(--acc)}
+  .agraf{flex:1;min-height:150px;border:1px solid #475569;border-radius:8px;overflow:hidden;position:relative}
+  .agraf svg{position:absolute;inset:0;display:block}
+  .agraf p{text-align:center;color:#64748b;margin-top:40px}
+  .as{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid #475569;border-radius:8px;overflow:hidden;text-align:center}
+  .as span{line-height:22px;border-right:1px solid #475569}
+  .as b,.as input{height:30px;line-height:30px;font-size:16px;font-weight:700;background:#e8f0fe}
+  .as b.tot{background:#cbd8f5}
+  .als{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .al{border:1px solid #475569;border-radius:8px;overflow:hidden}
+  .al h4{margin:0;line-height:22px;text-align:center}
+  .al div{display:grid;grid-template-columns:minmax(0,1fr) 84px;height:var(--rh);border-bottom:1px solid #fff}
+  .al input{height:100%;background:#e8f0fe;border-bottom:1px solid #fff}
+  .ar[data-d]:not(:last-child)>:last-child{border-bottom-color:#fff}
+  .al input:first-child{background:#cfdefc;text-align:left;padding-left:10px;text-transform:uppercase}
+  @media (max-width:900px){.ah{display:block;height:auto}.ah>div+div{margin-top:14px}.agraf{height:240px;flex:none}}
 </style>
 </head>
 <body>
@@ -372,7 +417,7 @@ $('#nextA').onclick = () => { state.anio++; render(); };
 function render(){
   ['Mes','Fijos','Resumen','Ahorro','Mas'].forEach(v => $('#v'+v).classList.toggle('hidden', v !== state.vista));
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.v === state.vista));
-  document.body.classList.toggle('enHoja', ['Mes','Fijos'].includes(state.vista));
+  document.body.classList.toggle('enHoja', ['Mes','Fijos','Ahorro'].includes(state.vista));
   const anual = state.vista === 'Resumen';
   $('#titulo').classList.toggle('hidden', anual);
   $('#navAnio').classList.toggle('hidden', !anual);
@@ -773,56 +818,128 @@ async function guardarConcepto(row, panel){
 }
 
 /* ---------- AHORRO ---------- */
-// Cada día apuntas el dinero que te queda y el prepago (cosas compradas a futuro aún sin gastar).
+// Como su Excel: cada día, (dinero + prepago) de este mes menos (dinero + prepago) del mismo día del mes anterior.
+const APARTADOS = { prepago: 11, random: 4 };   // filas de cada lista
+const iso = (y, m, d) => `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+const num0 = v => v == null || v === '' ? '' : String(Math.round(Number(v) * 100) / 100).replace('.',',');
+let ah = null;   // { saldos: {fecha: {dinero, prepago}}, ap: {lista: []} }
 async function renderAhorro(){
-  const { data, error } = await sb.from('gastos_saldos').select('*').order('fecha');
-  if (error) return toast('Error: ' + error.message);
-  if (state.vista !== 'Ahorro') return;
-  const ult = data[data.length - 1];
-  const hoyR = data.find(r => r.fecha === hoy());
-  const pts = data.map(r => ({ f: r.fecha, v: Number(r.dinero) + Number(r.prepago) }));
-  $('#titulo').textContent = 'Ahorro';
-  $('#vAhorro').innerHTML = `
-    <div class="card"><div class="kpis">
-      <div><small>Dinero</small><b>${ult ? eur0(ult.dinero) : '—'}</b></div>
-      <div><small>Prepago</small><b>${ult ? eur0(ult.prepago) : '—'}</b></div>
-      <div><small>Total</small><b>${ult ? eur0(Number(ult.dinero) + Number(ult.prepago)) : '—'}</b></div>
-    </div></div>
-    <div class="card form">
-      <h3>Apuntar saldo</h3>
-      <div class="r">
-        <div class="dia"><label>Fecha</label><input class="in" id="aFec" type="date" value="${hoy()}"></div>
-        <div style="flex:1"><label>Dinero</label><input class="in" id="aDin" inputmode="decimal" style="text-align:right;font-family:var(--mono)" value="${hoyR ? String(hoyR.dinero).replace('.',',') : ''}"></div>
-        <div style="flex:1"><label>Prepago</label><input class="in" id="aPre" inputmode="decimal" style="text-align:right;font-family:var(--mono)" value="${hoyR ? String(hoyR.prepago).replace('.',',') : (ult ? String(ult.prepago).replace('.',',') : '')}"></div>
-      </div>
-      <div class="r"><button class="btn pri full" id="aOk">Guardar</button></div>
-    </div>
-    ${pts.length > 1 ? `<div class="card"><h3>Evolución (dinero + prepago)</h3>${graficaLinea(pts)}</div>` : ''}
-    <div class="card">${data.length ? `<table class="t"><tr><th>Día</th><th>Dinero</th><th>Prepago</th><th>Total</th></tr>
-      ${data.slice().reverse().slice(0,60).map(r => `<tr data-f="${r.fecha}"><td>${fmtDia(r.fecha)}/${r.fecha.slice(2,4)}</td><td>${eur0(r.dinero)}</td><td>${eur0(r.prepago)}</td><td>${eur0(Number(r.dinero)+Number(r.prepago))}</td></tr>`).join('')}</table>`
-      : '<p class="empty">Apunta tu primer saldo.</p>'}</div>`;
-  $('#aOk').onclick = async () => {
-    const f = { fecha: $('#aFec').value, dinero: numIn($('#aDin').value) ?? 0, prepago: numIn($('#aPre').value) ?? 0 };
-    if (numIn($('#aDin').value) === undefined || numIn($('#aPre').value) === undefined) return toast(MAL);
-    if (!f.fecha) return toast('Pon una fecha');
-    const { error } = await sb.from('gastos_saldos').upsert(f, { onConflict: 'user_id,fecha' });
-    if (error) return toast('Error: ' + error.message);
-    toast('Saldo guardado'); renderAhorro();
-  };
-  $('#aFec').onchange = () => { const r = data.find(x => x.fecha === $('#aFec').value); if (r){ $('#aDin').value = String(r.dinero).replace('.',','); $('#aPre').value = String(r.prepago).replace('.',','); } };
+  const caja = $('#vAhorro');
+  if (!caja.querySelector('.ah')) caja.innerHTML = '<p class="empty">Cargando…</p>';
+  try {
+    const [saldos, ap] = await Promise.all([todas('gastos_saldos','fecha'), todas('gastos_apartados','lista','orden')]);
+    ah = { saldos: Object.fromEntries(saldos.map(x => [x.fecha, x])), ap };
+  } catch (e){ caja.innerHTML = `<p class="empty">No se ha podido cargar el ahorro.<br>${esc(e.message)}</p>`; return; }
+  if (state.vista === 'Ahorro') pintarAhorro();
 }
-function graficaLinea(pts){
-  const W = 340, H = 160, L = 38, R = 8, T = 10, B = 20;
+function pintarAhorro(){
+  const mes = state.mesAhorro ||= hoy().slice(0,7), [y, m] = mes.split('-').map(Number);
+  const dias = new Date(y, m, 0).getDate(), py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1, pdias = new Date(py, pm, 0).getDate();
+  const celdas = (fecha, hay) => ['dinero','prepago'].map(k => `<input data-f="${fecha}" data-k="${k}" inputmode="decimal" autocomplete="off" aria-label="${k} ${fecha}" value="${num0(ah.saldos[fecha]?.[k])}"${hay ? '' : ' disabled'}>`);
+  let filas = '';
+  for (let d = 1; d <= dias; d++){
+    const [a, b] = celdas(iso(y, m, d), true), [c, e] = celdas(iso(py, pm, Math.min(d, pdias)), d <= pdias);
+    filas += `<div class="ar${iso(y,m,d) === hoy() ? ' hoy' : ''}" data-d="${d}"><span>${d}</span>${a}<span>+</span>${b}<span>−</span>${c}<span>+</span>${e}<span></span><b></b></div>`;
+  }
+  const lista = (id, titulo) => `<div class="al"><h4>${titulo}</h4>${Array.from({length: APARTADOS[id]}, (_, i) => {
+    const x = ah.ap.find(a => a.lista === id && a.orden === i);
+    return `<div data-l="${id}" data-o="${i}"><input class="ac" autocomplete="off" aria-label="Concepto" value="${esc(x?.concepto || '')}"><input class="ai" inputmode="decimal" autocomplete="off" aria-label="Importe" value="${x && Number(x.importe) ? num0(x.importe) : x?.concepto ? '0' : ''}"></div>`;
+  }).join('')}</div>`;
+  const nom = ah.ap.find(a => a.lista === 'nomina');
+  $('#vAhorro').innerHTML = `<div class="ah">
+    <div><div class="anav"><button type="button" data-paso="-1" title="Mes anterior">‹</button><b>${MESES[m-1]} ${y}</b><button type="button" data-paso="1" title="Mes siguiente">›</button></div>
+      <div><div class="ar cab"><span></span><b>Dinero</b><span></span><b>Prepago</b><span></span><b>Dinero</b><span></span><b>Prepago</b><span></span><b>Total</b></div>${filas}</div></div>
+    <div><div class="agraf"></div>
+      <div class="as"><span>Banco</span><span>Nómina</span><span>Prepago</span><span>Random</span><span>Total</span>
+        <b class="sBanco"></b><input class="sNom" inputmode="decimal" autocomplete="off" aria-label="Nómina" value="${nom && Number(nom.importe) ? num0(nom.importe) : ''}"><b class="sPre"></b><b class="sRan"></b><b class="sTot tot"></b></div>
+      <div class="als">${lista('prepago','Prepago')}${lista('random','Random')}</div>
+    </div></div>`;
+  const A = $('#vAhorro .ah');
+  A.querySelector('.anav').onclick = e => { const p = +e.target.dataset.paso; if (!p) return; const f = new Date(y, m - 1 + p, 1); state.mesAhorro = iso(f.getFullYear(), f.getMonth() + 1, 1).slice(0,7); pintarAhorro(); };
+  A.addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.f) encolar(t.closest('.ar'), () => guardarSaldo(t));
+    else if (t.classList.contains('sNom')) encolar(t, () => guardarApartado('nomina', 0, 'NOMINA', t));
+    else { const f = t.closest('[data-l]'); encolar(f, () => guardarApartado(f.dataset.l, +f.dataset.o, f.querySelector('.ac').value.trim(), f.querySelector('.ai'))); }
+  });
+  A.addEventListener('focusin', e => e.target.tagName === 'INPUT' && setTimeout(() => e.target.select()));
+  A.addEventListener('keydown', e => {
+    const t = e.target; if (e.key !== 'Enter' || t.tagName !== 'INPUT') return;
+    e.preventDefault();
+    const fila = t.closest('.ar, [data-l]'), sig = fila?.nextElementSibling?.children[[...fila.children].indexOf(t)];
+    if (sig) sig.focus(); else t.blur();
+  });
+  totalesAhorro();
+}
+async function ponerSaldo(fecha, cambios){
+  const antes = ah.saldos[fecha] || { dinero: 0, prepago: 0 };
+  const f = { fecha, dinero: Number(antes.dinero), prepago: Number(antes.prepago), ...cambios };
+  const { error } = await sb.from('gastos_saldos').upsert(f, { onConflict: 'user_id,fecha' });
+  if (error) throw error;
+  ah.saldos[fecha] = f;
+}
+async function guardarSaldo(inp){
+  const { f: fecha, k } = inp.dataset, v = numIn(inp.value);
+  if (v === undefined){ inp.value = num0(ah.saldos[fecha]?.[k]); return toast(MAL); }
+  const nuevo = !ah.saldos[fecha], cambios = { [k]: v || 0 };
+  if (nuevo && v == null) return;
+  // Día nuevo: al apuntar el dinero se arrastra el último prepago conocido.
+  if (nuevo && k === 'dinero'){ const ant = Object.keys(ah.saldos).filter(x => x < fecha).sort().pop(); if (ant) cambios.prepago = Number(ah.saldos[ant].prepago); }
+  if (v == null && !Number(ah.saldos[fecha][k === 'dinero' ? 'prepago' : 'dinero'])){
+    const { error } = await sb.from('gastos_saldos').delete().eq('fecha', fecha);
+    if (error) throw error;
+    delete ah.saldos[fecha];
+  } else await ponerSaldo(fecha, cambios);
+  document.querySelectorAll(`#vAhorro input[data-f="${fecha}"]`).forEach(i => i.value = num0(ah.saldos[fecha]?.[i.dataset.k]));
+  inp.closest('.ar').classList.remove('err'); totalesAhorro();
+}
+async function guardarApartado(lista, orden, concepto, inp){
+  const v = numIn(inp.value);
+  if (v === undefined) return toast(MAL);
+  const fila = { lista, orden, concepto: concepto.toUpperCase(), importe: v || 0 };
+  const { error } = await sb.from('gastos_apartados').upsert(fila, { onConflict: 'user_id,lista,orden' });
+  if (error) throw error;
+  ah.ap = [...ah.ap.filter(a => !(a.lista === lista && a.orden === orden)), fila];
+  // El prepago de hoy es la suma de su lista.
+  if (lista === 'prepago' && ah.saldos[hoy()]){
+    await ponerSaldo(hoy(), { prepago: sumaLista('prepago') });
+    document.querySelectorAll(`#vAhorro input[data-f="${hoy()}"][data-k="prepago"]`).forEach(i => i.value = num0(ah.saldos[hoy()].prepago));
+  }
+  totalesAhorro();
+}
+const sumaLista = id => ah.ap.filter(a => a.lista === id).reduce((t,a) => t + Number(a.importe), 0);
+function totalesAhorro(){
+  const pts = [];
+  document.querySelectorAll('#vAhorro .ar[data-d]').forEach(row => {
+    const i = row.querySelectorAll('input'), a = ah.saldos[i[0].dataset.f], b = i[2].disabled ? null : ah.saldos[i[2].dataset.f];
+    const v = a && b ? Number(a.dinero) + Number(a.prepago) - Number(b.dinero) - Number(b.prepago) : null;
+    row.querySelector('b').textContent = v == null ? '' : num0(v);
+    if (v != null) pts.push({ d: +row.dataset.d, v });
+  });
+  const ult = Object.keys(ah.saldos).filter(x => x <= hoy()).sort().pop();
+  const banco = ult ? Number(ah.saldos[ult].dinero) : 0, nom = Number(ah.ap.find(a => a.lista === 'nomina')?.importe || 0);
+  const pre = sumaLista('prepago'), ran = sumaLista('random');
+  $('#vAhorro .sBanco').textContent = num0(banco); $('#vAhorro .sPre').textContent = num0(pre);
+  $('#vAhorro .sRan').textContent = num0(ran); $('#vAhorro .sTot').textContent = num0(banco + nom + pre + ran);
+  graficaDias(pts, document.querySelectorAll('#vAhorro .ar[data-d]').length);
+}
+function graficaDias(pts, dias){
+  const caja = $('#vAhorro .agraf'); if (!caja) return;
+  if (!pts.length){ caja.innerHTML = '<p>Sin datos este mes.</p>'; return; }
+  const W = caja.clientWidth, H = caja.clientHeight, L = 46, R = 14, T = 14, B = 24;
   let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
-  if (hi - lo < 10){ lo -= 10; hi += 10; } const pad = (hi-lo)*.1; lo -= pad; hi += pad;
-  const t = f => new Date(f + 'T12:00:00').getTime(), t0 = t(pts[0].f), t1 = t(pts[pts.length-1].f);
-  const x = f => L + (t(f) - t0) / (t1 - t0 || 1) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
-  let s = '';
-  for (let k = 0; k <= 3; k++){ const v = lo + (hi-lo)*k/3, yy = y(v).toFixed(1); s += `<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-4}" y="${yy}" dy="3.5" text-anchor="end" font-size="9" fill="var(--mut)">${Math.round(v)}</text>`; }
-  s += `<text x="${L}" y="${H-5}" font-size="9" fill="var(--mut)">${fmtDia(pts[0].f)}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="9" fill="var(--mut)">${fmtDia(pts[pts.length-1].f)}</text>`;
-  const d = pts.map((p,i) => `${i ? 'L' : 'M'}${x(p.f).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}">${s}<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>`;
+  const bruto = (hi - lo || 20) / 6, mag = 10 ** Math.floor(Math.log10(bruto)), paso = [1,2,5,10].find(k => k * mag >= bruto) * mag;
+  lo = Math.floor(lo / paso) * paso - (lo % paso === 0 ? paso : 0); hi = Math.ceil(hi / paso) * paso;
+  const x = d => L + (d - 1) / (dias - 1) * (W - L - R), y = v => T + (hi - v) / (hi - lo || 1) * (H - T - B);
+  let g = '';
+  for (let v = lo; v <= hi + paso / 2; v += paso) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#dbe1ea"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end">${num0(v)}</text>`;
+  const cada = (W - L - R) / dias < 17 ? 2 : 1;
+  for (let d = 1; d <= dias; d += cada) g += `<text x="${x(d)}" y="${H-8}" text-anchor="middle">${d}</text>`;
+  const linea = pts.map((p,i) => `${i ? 'L' : 'M'}${x(p.d).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+  caja.innerHTML = `<svg width="${W}" height="${H}" font-size="11" fill="#475569">${g}<path d="${linea}" fill="none" stroke="#1d5f85" stroke-width="2.5"/>${
+    pts.map(p => `<circle cx="${x(p.d)}" cy="${y(p.v)}" r="3.5" fill="#1d5f85"><title>Día ${p.d}: ${num0(p.v)}</title></circle>`).join('')}</svg>`;
 }
+addEventListener('resize', () => { if (state.vista === 'Ahorro' && ah && $('#vAhorro .ah')) totalesAhorro(); });
 
 /* ---------- MÁS: importar y salir ---------- */
 function renderMas(){

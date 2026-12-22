@@ -821,11 +821,10 @@ function seleccionar(L){
     if (e.button) return;
     if (e.shiftKey && hoja?.isConnected && el.closest('.hoja') === hoja){ e.preventDefault(); return extender(el); }
     empezar(el); arrastrando = true;
-    // Sin preventDefault, arrastrar un texto ya marcado mueve el texto en vez de marcar casillas.
-    const nueva = el !== document.activeElement, entero = el.value && el.selectionStart === 0 && el.selectionEnd === el.value.length;
-    if (nueva || entero){ e.preventDefault(); el.focus(); el.select(); }
-    addEventListener('mouseup', () => { arrastrando = false; if (!nueva && entero && !hay()) el.setSelectionRange(el.value.length, el.value.length); }, { once: true });
+    // El clic es el normal: el cursor queda donde se pulsa, para corregir sin borrar.
+    addEventListener('mouseup', () => arrastrando = false, { once: true });
   });
+  L.addEventListener('dragstart', e => e.preventDefault());
   L.addEventListener('mouseover', e => { if (arrastrando && esCasilla(e.target)) extender(e.target); });
   // Pone valores en casillas y guarda fila a fila, en orden.
   const escribir = async (h, cambios) => {
@@ -919,7 +918,7 @@ function arrastrar(L){
   let a = null, movido = false;
   L.addEventListener('mousedown', e => {
     movido = false;
-    if (e.target.tagName === 'INPUT' && e.target.closest('.fila')) return;   // en los gastos, arrastrar marca casillas
+    if (e.target.tagName === 'INPUT') return;   // en las casillas, el clic normal (en los gastos, arrastrar marca)
     if (e.button || e.target === L || e.target === document.activeElement) return;
     e.preventDefault();
     a = { x: e.clientX, y: e.clientY, l: L.scrollLeft, t: L.scrollTop, el: e.target };
@@ -933,8 +932,7 @@ function arrastrar(L){
     window.addEventListener('mouseup', () => {
       window.removeEventListener('mousemove', mv); L.classList.remove('moviendo');
       if (movido) return;
-      if (a.el.tagName === 'INPUT'){ a.el.focus(); a.el.select(); }
-      else if (a.el.tagName === 'TEXTAREA' || a.el.classList.contains('ev')) a.el.focus();
+      if (a.el.tagName === 'TEXTAREA' || a.el.classList.contains('ev')) a.el.focus();
       else if (a.el.classList.contains('dia')) return;
       else document.activeElement?.blur();
     }, { once: true });

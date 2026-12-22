@@ -287,6 +287,7 @@
 .sem .ev{display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:0 3px;border-radius:0;font-size:14.5px;font-weight:700;line-height:17px;outline:none;cursor:cell;overflow-wrap:anywhere;white-space:pre-wrap}
 .sem .ev:focus{box-shadow:inset 0 0 0 3px #2563eb}
 .sem .ev[contenteditable]{cursor:text}
+.sem .ev{scroll-margin:52px 8px 8px}
 .sem .ev.sel{box-shadow:inset 0 0 0 100px rgba(37,99,235,.3)}
 .sem .ev.sel:focus{box-shadow:inset 0 0 0 3px #2563eb,inset 0 0 0 100px rgba(37,99,235,.15)}
 .agvacia{margin:auto;text-align:center;color:#475569}
@@ -1424,6 +1425,21 @@ function pintarAgenda(){
     marcar();
   });
   A.addEventListener('mouseover', e => { const el = marcando && e.target.closest('.ev'); if (el){ fin = posDe(el); marcar(); } });
+  // Flechas: moverse entre casillas (con Mayús, ampliar la selección).
+  A.addEventListener('keydown', e => {
+    const paso = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (!paso || e.ctrlKey || e.metaKey || e.altKey || !e.target.classList.contains('ev') || e.target.isContentEditable) return;
+    e.preventDefault();
+    const otra = !e.shiftKey && paso[0] && e.target[paso[0] > 0 ? 'nextElementSibling' : 'previousElementSibling'];
+    if (otra && e.target.parentElement.matches('.par')) return otra.focus();   // la otra mitad
+    if (!e.shiftKey || !ancla) ancla = fin = posDe(e.target);
+    const sig = { r: fin.r + paso[0], c: fin.c + paso[1] };
+    const caja = sig.r >= 0 && sig.c >= 0 && sig.c < 7 * n && cajaEn(sig.r, sig.c);
+    if (!caja) return;
+    fin = sig; if (!e.shiftKey) ancla = sig;
+    (caja.matches('.par') ? (paso[0] < 0 ? caja.lastChild : caja.firstChild) : caja).focus();
+    marcar();
+  });
   A.addEventListener('keydown', e => {
     if (!(e.ctrlKey || e.metaKey) || !ancla || !e.target.classList.contains('ev') || e.target.isContentEditable) return;
     const k = e.key.toLowerCase(), g = rango();

@@ -173,6 +173,12 @@
   .fila input{width:100%;height:100%;border:0 solid var(--line);background:transparent;outline:none;border-radius:0}
   .fila input:focus{background:#eaf1ff}
   .fila input.sel{background:#0f172a1f}
+  .fila input.sel::selection{background:transparent}
+  .hoja{position:relative}
+  .marco,.copia{position:absolute;box-sizing:border-box;pointer-events:none;z-index:2}
+  .marco{border:2px solid #1e293b}
+  .copia{z-index:3;--d:#1e293b;background:repeating-linear-gradient(90deg,var(--d) 0 5px,transparent 5px 10px) 0 0/10px 2px repeat-x,repeating-linear-gradient(90deg,var(--d) 0 5px,transparent 5px 10px) 0 100%/10px 2px repeat-x,repeating-linear-gradient(0deg,var(--d) 0 5px,transparent 5px 10px) 0 0/2px 10px repeat-y,repeating-linear-gradient(0deg,var(--d) 0 5px,transparent 5px 10px) 100% 0/2px 10px repeat-y;animation:hormigas .5s linear infinite}
+  @keyframes hormigas{to{background-position:10px 0,-10px 100%,0 -10px,100% 10px}}
   .fila .ret{color:var(--ok)}
   .fila input.des{color:#64748b;font-weight:400}
   .fila input.des{text-align:right}
@@ -592,10 +598,17 @@ const campo = (f, c) => f.querySelector('.' + c);
 function filaHTML(m){
   return `<div class="fila"${m ? ` data-id="${m.id}"` : ''}>
     <input class="con" autocomplete="off" autocapitalize="characters" enterkeyhint="next" aria-label="Concepto" value="${esc(m?.concepto)}">
-    <input class="n cant${m?.negrita?.includes('cant') ? ' b' : ''}" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Cantidad" value="${m ? eur(m.cantidad) : ''}">
+    <input class="n cant${m?.negrita?.includes('cant') ? ' b' : ''}" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Cantidad" value="${m && (m.concepto || Number(m.cantidad)) ? eur(m.cantidad) : ''}">
     <input class="des" autocomplete="off" enterkeyhint="next" aria-label="Descripción" value="${esc(m?.descripcion)}">
     <input class="n ret${m?.negrita?.includes('ret') ? ' b' : ''}" inputmode="text" autocomplete="off" enterkeyhint="next" aria-label="Retorno" value="${m && Number(m.recupero) ? eur(m.recupero) : ''}">
   </div>`;
+}
+// Cada gasto se queda en su fila (pos), así pueden quedar huecos; los antiguos sin pos rellenan los libres en orden.
+function colocar(movs){
+  const t = [], sueltos = [];
+  for (const m of movs) if (m.pos != null && !t[m.pos]) t[m.pos] = m; else sueltos.push(m);
+  for (let i = 0; sueltos.length; i++) t[i] ||= sueltos.shift();
+  return t;
 }
 function hojaHTML(mes, h, filas){
   const [y, m] = mes.split('-');
@@ -605,7 +618,7 @@ function hojaHTML(mes, h, filas){
       const t = de.reduce((a,f) => a + f.v, 0) + ayuda;   // importe entero; el retorno va al lado
       return `<div class="fijo${t ? '' : ' cero'}"><div class="fg"><span>${g}</span><b class="n">${eur(t)}</b><i></i>${g === 'ALQUILER'
         ? `<input class="n ayuda" inputmode="decimal" autocomplete="off" aria-label="Ayuda del alquiler" value="${ayuda ? eur(ayuda) : ''}">` : `<i class="n">${ayuda ? eur(ayuda) : ''}</i>`}</div></div>`; }).join('')}</div>
-    <div class="filas">${h.movs.map(filaHTML).join('')}${filaHTML().repeat(filas - h.movs.length)}</div>
+    <div class="filas">${Array.from({ length: filas }, (_, i) => filaHTML(colocar(h.movs)[i])).join('')}</div>
     <div class="tot3">
       <div><small>Ingresos</small><input class="ingreso" inputmode="decimal" autocomplete="off" aria-label="Ingreso del mes" placeholder="—"></div>
       <div><small>Gastos</small><b class="tTotal"></b></div>
@@ -646,7 +659,7 @@ async function renderMes(){
   let html = '', nmax = 0;
   for (let m = 1; m <= 12; m++){
     const meses = anios.map(y => `${y}-${String(m).padStart(2,'0')}`), hs = meses.map(k => datosMes(state.cache[+k.slice(0,4)], k));
-    const filas = Math.max(1, ...hs.map((h, i) => meses[i] > tope ? 0 : h.movs.length + (meses[i] >= hoy().slice(0,7) ? 1 : 0)));
+    const filas = Math.max(1, ...hs.map((h, i) => meses[i] > tope ? 0 : colocar(h.movs).length + (meses[i] >= hoy().slice(0,7) ? 1 : 0)));
     nmax = Math.max(nmax, filas);
     html += meses.map((k, i) => k > tope ? '<div></div>' : hojaHTML(k, hs[i], filas)).join('');
   }
@@ -691,20 +704,19 @@ async function guardarFila(f, hoja){
   const concepto = campo(f,'con').value.trim().toUpperCase();
   const cantidad = numIn(campo(f,'cant').value), recupero = numIn(campo(f,'ret').value);
   if (cantidad === undefined || recupero === undefined){ f.classList.add('err'); return toast(MAL); }
-  if (!concepto){
-    if (!antes){ if (cantidad != null || recupero != null) toast('Falta el concepto'); return; }
-    // Como en el Excel: vaciar concepto y cantidad quita el gasto.
-    if (cantidad){ f.classList.add('err'); return toast('Vacía también la cantidad para quitar el gasto'); }
+  const des = campo(f,'des').value.trim();
+  // Como en el Excel: la fila se quita solo si queda entera en blanco, y el hueco se respeta.
+  if (!concepto && cantidad == null && recupero == null && !des){
+    f.classList.remove('err');
+    if (!antes) return;
     const { error } = await sb.from('gastos_mov').delete().eq('id', id);
     if (error) throw error;
-    f._borrada = true; d.mov = d.mov.filter(m => m.id !== id); 
+    delete f.dataset.id; d.mov = d.mov.filter(m => m.id !== id);
     if (!hoja.isConnected){ if (state.vista === 'Mes') renderMes(); return; }
-    const foco = f.contains(document.activeElement) && [...f.children].indexOf(document.activeElement), sig = f.nextElementSibling;
-    f.parentElement.insertAdjacentHTML('beforeend', filaHTML()); f.remove();
-    if (foco !== false) (sig || hoja.querySelector('.filas').lastElementChild).children[foco].focus();
+    await fijarPos(hoja, d);
     return pintarTotales(hoja);
   }
-  const datos = { concepto, cantidad: cantidad ?? 0, recupero: recupero ?? 0, descripcion: campo(f,'des').value.trim() || null };
+  const datos = { concepto, cantidad: cantidad ?? 0, recupero: recupero ?? 0, descripcion: des || null, pos: [...f.parentElement.children].indexOf(f) };
   if (antes && Object.keys(datos).every(k => k === 'cantidad' || k === 'recupero' ? Number(antes[k]) === datos[k] : antes[k] === datos[k])){ f.classList.remove('err'); return; }
   const q = id ? sb.from('gastos_mov').update(datos).eq('id', id)
                : sb.from('gastos_mov').insert({ ...datos, fecha: hoy().startsWith(mes) ? hoy() : mes + '-01' });
@@ -713,8 +725,19 @@ async function guardarFila(f, hoja){
   f.classList.remove('err');
   if (antes) Object.assign(antes, data); else { d.mov.push(data); f.dataset.id = data.id; }
   if (!hoja.isConnected){ if (state.vista === 'Mes') renderMes(); return; }
+  await fijarPos(hoja, d);
   if (f.parentElement.lastElementChild.dataset.id) anadirFila(mes);
   pintarTotales(hoja);
+}
+// Deja apuntada la fila de todos los gastos del mes, para que no se muevan al recargar.
+async function fijarPos(hoja, d){
+  for (const [i, f] of [...campo(hoja,'filas').children].entries()){
+    const m = f.dataset.id && d.mov.find(x => x.id === +f.dataset.id);
+    if (!m || m.pos === i) continue;
+    const { error } = await sb.from('gastos_mov').update({ pos: i }).eq('id', m.id);
+    if (error) throw error;
+    m.pos = i;
+  }
 }
 async function guardarAyuda(inp, hoja){
   const mes = hoja.dataset.mes, d = await datosAnio(+mes.slice(0,4)), v = numIn(inp.value);
@@ -766,16 +789,30 @@ function eventosLienzo(L){
 }
 // Gastos del mes como en Excel: arrastrar o Mayús para marcar casillas; Ctrl+C / X / V / Z y Supr.
 function seleccionar(L){
-  let hoja = null, a = null, b = null, arrastrando = false, deshacer = null;
+  let hoja = null, a = null, b = null, arrastrando = false, deshacer = null, copiado = null;
+  // Recuadros como en Excel: uno fijo en la selección y otro discontinuo en lo copiado o cortado.
+  const caja = (clase, h, g) => {
+    L.querySelectorAll('.' + clase).forEach(x => x.remove());
+    if (!h?.isConnected) return;
+    const fs = filas(h), p = fs[g.r0]?.children[g.c0], q = fs[g.r1]?.children[g.c1];
+    if (!p || !q) return;
+    const o = h.getBoundingClientRect(), x = p.getBoundingClientRect(), y = q.getBoundingClientRect(), d = document.createElement('div');
+    d.className = clase;
+    d.style.cssText = `left:${x.left - o.left}px;top:${x.top - o.top}px;width:${y.right - x.left}px;height:${y.bottom - x.top}px`;
+    h.append(d);
+  };
+  const sinCopia = () => { copiado = null; caja('copia'); };
   const filas = h => [...campo(h, 'filas').children];
   const pos = el => { const f = el.closest('.fila'); return { r: filas(f.closest('.hoja')).indexOf(f), c: [...f.children].indexOf(el) }; };
   const esCasilla = el => el?.tagName === 'INPUT' && !!el.closest('.fila');
-  const limpiar = () => L.querySelectorAll('.fila input.sel').forEach(x => x.classList.remove('sel'));
+  const limpiar = () => { L.querySelectorAll('.fila input.sel').forEach(x => x.classList.remove('sel')); L.querySelectorAll('.marco').forEach(x => x.remove()); };
   const rango = () => ({ r0: Math.min(a.r, b.r), r1: Math.max(a.r, b.r), c0: Math.min(a.c, b.c), c1: Math.max(a.c, b.c) });
   const hay = () => !!L.querySelector('.fila input.sel');
-  const marcar = () => { limpiar(); const g = rango(); if (g.r0 === g.r1 && g.c0 === g.c1) return;
+  const marcar = () => { limpiar(); const g = rango(); caja('marco', hoja, g); if (g.r0 === g.r1 && g.c0 === g.c1) return;
     filas(hoja).slice(g.r0, g.r1 + 1).forEach(f => [...f.children].slice(g.c0, g.c1 + 1).forEach(x => x.classList.add('sel'))); };
-  const empezar = el => { limpiar(); hoja = el.closest('.hoja'); a = b = pos(el); };
+  const empezar = el => { hoja = el.closest('.hoja'); a = b = pos(el); marcar(); };
+  L.addEventListener('focusin', e => { if (esCasilla(e.target) && !hay()) empezar(e.target); });
+  L.addEventListener('focusout', e => { if (esCasilla(e.target) && !esCasilla(e.relatedTarget)) limpiar(); });
   const extender = el => { if (el.closest('.hoja') !== hoja) return; b = pos(el); marcar(); };
   L.addEventListener('mousedown', e => {
     const el = e.target;
@@ -783,8 +820,10 @@ function seleccionar(L){
     if (e.button) return;
     if (e.shiftKey && hoja?.isConnected && el.closest('.hoja') === hoja){ e.preventDefault(); return extender(el); }
     empezar(el); arrastrando = true;
-    if (el !== document.activeElement){ e.preventDefault(); el.focus(); el.select(); }
-    addEventListener('mouseup', () => arrastrando = false, { once: true });
+    // Sin preventDefault, arrastrar un texto ya marcado mueve el texto en vez de marcar casillas.
+    const nueva = el !== document.activeElement, entero = el.value && el.selectionStart === 0 && el.selectionEnd === el.value.length;
+    if (nueva || entero){ e.preventDefault(); el.focus(); el.select(); }
+    addEventListener('mouseup', () => { arrastrando = false; if (!nueva && entero && !hay()) el.setSelectionRange(el.value.length, el.value.length); }, { once: true });
   });
   L.addEventListener('mouseover', e => { if (arrastrando && esCasilla(e.target)) extender(e.target); });
   // Pone valores en casillas y guarda fila a fila, en orden.
@@ -803,19 +842,25 @@ function seleccionar(L){
     return antes;
   };
   const marcadas = () => { const g = rango(); return filas(hoja).slice(g.r0, g.r1 + 1).map(f => [f, [...f.children].slice(g.c0, g.c1 + 1), g.c0]); };
-  const vaciar = async () => { deshacer = { h: hoja, antes: await escribir(hoja, marcadas().flatMap(([f, xs, c0]) => xs.map((x, i) => [f, c0 + i, '']))) }; };
-  const copiar = e => {
-    if (!hay() || !esCasilla(e.target)) return false;
-    e.preventDefault(); e.clipboardData.setData('text/plain', marcadas().map(([, xs]) => xs.map(x => x.value).join('\t')).join('\n'));
-    return true;
+  const vaciar = async () => { const h = hoja; deshacer = [{ h, antes: await escribir(h, marcadas().flatMap(([f, xs, c0]) => xs.map((x, i) => [f, c0 + i, '']))) }]; };
+  const copiar = (e, cortar) => {
+    const el = e.target;
+    if (!esCasilla(el)) return;
+    if (!hay() && el.selectionStart !== el.selectionEnd && !(el.selectionStart === 0 && el.selectionEnd === el.value.length)) return sinCopia();   // trozo de texto: copia normal
+    if (!hay()) empezar(el);
+    const celdas = marcadas(), texto = celdas.map(([, xs]) => xs.map(x => x.value).join('\t')).join('\n');
+    e.preventDefault(); e.clipboardData.setData('text/plain', texto);
+    copiado = { h: hoja, g: rango(), texto, cortar };
+    caja('copia', hoja, copiado.g);
   };
-  L.addEventListener('copy', copiar);
-  L.addEventListener('cut', e => { if (copiar(e)) vaciar(); });
+  L.addEventListener('copy', e => copiar(e, false));
+  L.addEventListener('cut', e => copiar(e, true));
   L.addEventListener('paste', async e => {
     const el = e.target; if (!esCasilla(el)) return;
     const datos = e.clipboardData.getData('text/plain').replace(/\r/g, '').replace(/\n$/, '').split('\n').map(x => x.split('\t'));
     const uno = datos.length === 1 && datos[0].length === 1;
-    if (uno && !hay()) return;   // pegar un solo texto dentro de la casilla: lo normal
+    const origen = copiado && copiado.h.isConnected && copiado.texto === datos.map(x => x.join('\t')).join('\n') ? copiado : null;
+    if (uno && !hay() && !origen) return;   // pegar un solo texto dentro de la casilla: lo normal
     e.preventDefault();
     if (!hay()) empezar(el);
     const h = hoja, g = rango();
@@ -827,12 +872,29 @@ function seleccionar(L){
       if (v !== undefined) cambios.push([fs[g.r0 + i], g.c0 + j, v]);
     }
     a = { r: g.r0, c: g.c0 }; b = { r: g.r0 + alto - 1, c: Math.min(3, g.c0 + ancho - 1) }; marcar();
-    deshacer = { h, antes: await escribir(h, cambios) };
+    const pasos = [];
+    if (origen?.cortar){
+      // Cortar y pegar mueve: se vacía el origen, salvo lo que se va a sobrescribir.
+      const o = origen.h, g0 = origen.g, pisa = new Set(cambios.map(([f, c]) => f.children[c])), quita = [];
+      filas(o).slice(g0.r0, g0.r1 + 1).forEach(f => { for (let c = g0.c0; c <= g0.c1; c++) if (!pisa.has(f.children[c])) quita.push([f, c, '']); });
+      sinCopia();
+      if (o === h) cambios.push(...quita); else pasos.push({ h: o, antes: await escribir(o, quita) });
+    }
+    pasos.push({ h, antes: await escribir(h, cambios) });
+    deshacer = pasos;
   });
   L.addEventListener('keydown', e => {
     const el = e.target; if (!esCasilla(el)) return;
     const k = e.key;
-    if (k === 'Escape') return limpiar();
+    if (k === 'Escape'){ sinCopia(); empezar(el); return; }
+    const entero = !el.value || (el.selectionStart === 0 && el.selectionEnd === el.value.length);
+    if (!e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && k.startsWith('Arrow') && (k === 'ArrowUp' || k === 'ArrowDown' || entero)){
+      const fs = filas(el.closest('.hoja')), p = pos(el);
+      const sig = fs[p.r + (k === 'ArrowDown') - (k === 'ArrowUp')]?.children[p.c + (k === 'ArrowRight') - (k === 'ArrowLeft')];
+      e.preventDefault();
+      if (sig){ limpiar(); sig.focus(); sig.select(); }
+      return;
+    }
     if (e.shiftKey && k.startsWith('Arrow')){
       const lado = k === 'ArrowLeft' || k === 'ArrowRight';
       if (lado && !hay() && el.value && !(el.selectionStart === 0 && el.selectionEnd === el.value.length)) return;
@@ -842,18 +904,12 @@ function seleccionar(L){
       return marcar();
     }
     if ((k === 'Delete' || k === 'Backspace') && hay()){ e.preventDefault(); return void vaciar(); }
-    if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && deshacer?.h.isConnected){
+    if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && deshacer?.every(x => x.h.isConnected)){
       e.preventDefault();
-      const { h, antes } = deshacer; deshacer = null; limpiar();
-      const usadas = new Set(), cambios = [];
-      for (const { f, v } of antes){
-        // Si la fila se quitó al vaciarla, se recupera en la primera libre.
-        let d = f.isConnected ? f : filas(h).find(x => !x.dataset.id && !usadas.has(x) && [...x.children].every(i => !i.value));
-        if (!d){ anadirFila(h.dataset.mes); d = filas(h).at(-1); }
-        usadas.add(d); v.forEach((t, c) => cambios.push([d, c, t]));
-      }
-      return void escribir(h, cambios);
+      const pasos = deshacer; deshacer = null; limpiar(); sinCopia();
+      return void (async () => { for (const { h, antes } of pasos) await escribir(h, antes.flatMap(({ f, v }) => v.map((t, c) => [f, c, t]))); })();
     }
+    if (k.length === 1 && !e.ctrlKey && !e.metaKey) sinCopia();
     if (hay() && k.length === 1 && !e.ctrlKey && !e.metaKey) limpiar();
   });
 }

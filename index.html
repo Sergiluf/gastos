@@ -836,7 +836,12 @@ function panelFijos(y){
   const origen = d.fijos.length ? d.fijos : (state.cache[y-1]?.fijos || []);
   origen.forEach(x => { ord[x.concepto] = Math.min(ord[x.concepto] ?? 1e9, x.orden); });
   d.fijos.forEach(x => { (val[x.concepto] ??= [])[+x.mes.slice(5,7) - 1] = x.importe; });
-  const conc = Object.keys(ord).sort((a,b) => ord[a] - ord[b] || a.localeCompare(b));
+  // Todos los años con las mismas filas y en el mismo orden que el año en curso; lo que solo exista en ese año, al final.
+  const molde = {};
+  (state.cache[+hoy().slice(0,4)]?.fijos || []).forEach(x => { molde[x.concepto] = Math.min(molde[x.concepto] ?? 1e9, x.orden); });
+  const pos = c => molde[c] ?? 1e4 + (ord[c] ?? 0);
+  const conDatos = c => c in molde || !Object.keys(molde).length || val[c]?.some(Number);
+  const conc = [...new Set([...Object.keys(molde), ...Object.keys(ord)])].filter(conDatos).sort((a,b) => pos(a) - pos(b) || a.localeCompare(b));
   let n = 2 + NOTAS_FIJOS + 1;   // cabecera, total y notas
   const secciones = SECCIONES.map(sec => {
     const hay = conc.filter(c => seccionDe(c) === sec.id);

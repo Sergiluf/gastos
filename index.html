@@ -272,20 +272,19 @@
 .fnotas textarea{width:100%;height:100%;margin:0;resize:none;overflow:hidden;outline:none;padding:3px 3px;font:inherit;font-size:11.5px;line-height:20px;color:#18202f;text-align:left}
 .fnotas textarea:focus{background:#eaf1ff}
 #vAgenda{height:calc(100dvh - 61px - env(safe-area-inset-top) - env(safe-area-inset-bottom));box-sizing:border-box;padding:10px 0;display:flex;flex-direction:column;gap:8px}
-.paleta{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.paleta button{width:22px;height:22px;border:1px solid #475569;border-radius:5px;padding:0;cursor:pointer}
-.ag{flex:1;min-height:0;overflow:auto;cursor:grab;scrollbar-width:none}
+.paleta{display:flex;flex-wrap:wrap;gap:8px;align-self:center;padding:7px 14px;border-radius:999px;background:#f1f5f9;box-shadow:0 1px 3px #0f172a1f}
+.paleta button{width:20px;height:20px;border:0;border-radius:50%;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px #0f172a26;transition:transform .12s}
+.paleta button:hover{transform:scale(1.25)}
+.ag{flex:1;min-height:0;overflow:scroll;cursor:grab;scrollbar-width:thin;scrollbar-color:#94a3b8 #f1f5f9}
 .ag.moviendo,.ag.moviendo *{cursor:grabbing}
-.aggrid{display:grid;grid-template-columns:repeat(var(--anios),616px);column-gap:8px;width:max-content;margin:0 auto}
-.agcab{position:sticky;top:0;z-index:1;text-align:center;font-weight:700;color:#18202f;background:#fff;padding:4px 0}
-.sem{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:18px 44px;border-left:1px solid #111}
-.sem>*{box-sizing:border-box;border:solid #111;border-width:0 1px 1px 0;min-width:0;color:#000}
-.sem .dia{font:inherit;font-size:11px;line-height:16px;padding:0;border-radius:0;cursor:pointer}
+.aggrid{display:grid;grid-template-columns:repeat(var(--anios),628px);gap:4px 20px;width:max-content;margin:0 auto;padding:0 6px 8px}
+.agcab{position:sticky;top:0;z-index:1;justify-self:stretch;text-align:center;font-weight:700;letter-spacing:.04em;color:#fff;background:#1e293b;border-radius:10px;padding:5px 0;box-shadow:0 4px 8px #fff}
+.sem{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:18px 44px;column-gap:4px}
+.sem>*{box-sizing:border-box;min-width:0;border:0;color:#0f172a}
+.sem .dia{font:inherit;font-size:11px;font-weight:600;line-height:18px;padding:0;border-radius:8px 8px 0 0;cursor:pointer}
 .sem .dia.hoy{box-shadow:inset 0 0 0 2px #dc2626;font-weight:800}
-.sem .ev{display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:0 2px;font-size:10.5px;font-weight:700;line-height:12px;outline:none;cursor:text;overflow-wrap:anywhere}
+.sem .ev{display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:0 3px;border-radius:0 0 8px 8px;font-size:10.5px;font-weight:700;line-height:12px;outline:none;cursor:text;overflow-wrap:anywhere}
 .sem .ev:focus{box-shadow:inset 0 0 0 2px #2563eb}
-.sem{border-top:0}
-.agcab+.sem,.agcab~.agcab+.sem{border-top:1px solid #111}
 .agvacia{margin:auto;text-align:center;color:#475569}
 .agvacia label{display:inline-block;padding:10px 18px;border-radius:10px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer}
 
@@ -1220,6 +1219,7 @@ const COLORES = [['808080','Vacío'], ['99CCFF','Vacaciones'], ['FFE699','Planes
   ['996633','Salir de noche'], ['CD7F31','REM'], ['F1A983','Familia'], ['3C78D8','Cumpleaños'], ['305496','Cumpleaños (oscuro)'], ['FF99FF','Larios'],
   ['D76DCC','Bodas'], ['F5AE45','Deporte'], ['AA6EF5','Fútbol'], ['00B0F0','Blue Sea'], ['D9D9D9','Médico'], ['8ED973','Trabajo'], ['F4B084','Estudios']];
 const AZUL_DIA = '6699CC', VERDE_DIA = '8ED973';
+const fondo = c => '#' + (!c || c === '808080' ? 'E2E8F0' : c);   // el gris de vacío del Excel se pinta más suave
 let agenda = null;   // fecha -> {texto, color, festivo}
 const isoDe = t => new Date(t).toISOString().slice(0,10);
 // El curso empieza el lunes de la semana del 1 de septiembre.
@@ -1250,9 +1250,9 @@ function pintarAgenda(){
     if (t0 >= inicioCurso(y + 1)){ html += '<div></div>'; continue; }
     const dias = Array.from({ length: 7 }, (_, i) => isoDe(t0 + i * 864e5));
     html += `<div class="sem">${dias.map(f => `<button class="dia${f === h ? ' hoy' : ''}" data-f="${f}" style="background:#${agenda.get(f)?.festivo ? VERDE_DIA : AZUL_DIA}">${+f.slice(8)}${f.slice(8) === '01' ? ' ' + MES[+f.slice(5,7) - 1] : ''}</button>`).join('')}${
-      dias.map(f => { const a = agenda.get(f); return `<div class="ev" contenteditable="plaintext-only" spellcheck="false" data-f="${f}" style="background:#${a?.color || '808080'}">${esc(a?.texto || '')}</div>`; }).join('')}</div>`;
+      dias.map(f => { const a = agenda.get(f); return `<div class="ev" contenteditable="plaintext-only" spellcheck="false" data-f="${f}" style="background:${fondo(a?.color)}">${esc(a?.texto || '')}</div>`; }).join('')}</div>`;
   }
-  V.innerHTML = `<div class="paleta">${COLORES.map(([c, n]) => `<button data-color="${c}" title="${n}" aria-label="${n}" style="background:#${c}"></button>`).join('')}</div>
+  V.innerHTML = `<div class="paleta">${COLORES.map(([c, n]) => `<button data-color="${c}" title="${n}" aria-label="${n}" style="background:${fondo(c)}"></button>`).join('')}</div>
     <div class="ag"><div class="aggrid" style="--anios:${anios.length}">${html}</div></div>`;
   const A = V.querySelector('.ag');
   let celda = null;
@@ -1274,7 +1274,7 @@ function pintarAgenda(){
     d.texto = texto;
     // Un evento ya conocido escrito en una casilla vacía coge su color.
     const igual = texto && d.color === '808080' && [...agenda.values()].find(a => a !== d && a.texto === texto && a.color !== '808080');
-    if (igual){ d.color = igual.color; el.style.background = '#' + d.color; }
+    if (igual){ d.color = igual.color; el.style.background = fondo(d.color); }
     guardar(el, el.dataset.f);
   });
   A.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('ev')){ e.preventDefault(); e.target.blur(); } });
@@ -1289,7 +1289,7 @@ function pintarAgenda(){
   P.addEventListener('click', e => {
     const c = e.target.dataset.color; if (!c) return;
     if (!celda || !celda.isConnected) return toast('Pulsa antes una casilla');
-    dato(celda.dataset.f).color = c; celda.style.background = '#' + c;
+    dato(celda.dataset.f).color = c; celda.style.background = fondo(c);
     guardar(celda, celda.dataset.f);
   });
   arrastrar(A);

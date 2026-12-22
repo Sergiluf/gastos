@@ -1433,7 +1433,7 @@ function cerrarMeses(meses, saldos){
 function barrasHist(){
   const caja = $('#vHist .hbar'); if (!caja || hist.length < 2) return;
   const W = caja.clientWidth, H = caja.clientHeight, L = 52, R = 42, T = 18, B = 18, n = hist.length;
-  const vals = hist.slice(1).map((h, i) => +h.total - +hist[i].total);
+  const vals = hist.slice(1).map((h, i) => Math.round((+h.total - +hist[i].total) / 5) * 5);   // al múltiplo de 5 más cercano
   const lo = Math.min(0, Math.floor(Math.min(...vals) / 500) * 500), hi = Math.max(0, Math.ceil(Math.max(...vals) / 500) * 500) || 500;
   const x = i => L + 10 + i / (n - 1) * (W - L - R - 10), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
   const ancho = Math.max(2, (W - L - R) / (n - 1) * .65);

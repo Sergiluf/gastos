@@ -63,7 +63,7 @@
   /* Lienzo como el Excel: años en horizontal, meses en vertical, y se recorre desplazándolo en las dos direcciones.
      El alto de fila (--rh) se calcula en cada mes con sus filas (--n) para que quepa entero en la pantalla. */
   .enHoja{overflow:hidden}
-  .enHoja .wrap{max-width:none}
+  .enHoja .wrap{max-width:1204px}
   .lienzo{height:calc(100dvh - 61px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;container-type:size}
   .lienzo.moviendo{cursor:grabbing;user-select:none}
   .lienzo.moviendo *{cursor:grabbing!important}
@@ -299,6 +299,7 @@
 .sem>.par.mes::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inherit}
 .paleta .partir{background:#fff;font-size:15px;line-height:18px;color:#0f172a}
 
+.enHoja .tabbar{padding-left:max(0px,calc((100% - 1204px)/2));padding-right:max(0px,calc((100% - 1204px)/2))}
 </style>
 </head>
 <body>

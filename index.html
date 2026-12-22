@@ -146,8 +146,8 @@
     body .tabbar{display:none}
     body.ancha .wrap{padding:0}
     body #vAgenda{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px 0 0;gap:4px}
-    #vAgenda .ag{scroll-snap-type:x proximity}
-    #vAgenda .agcab{scroll-snap-align:center;border-radius:0;margin-bottom:0}
+    #vAgenda .ag{overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
+    #vAgenda .agcab{border-radius:0;margin-bottom:0}
     #vAgenda .aggrid{grid-template-columns:repeat(var(--anios),100vw);gap:0 8px;padding:0}
     #vAgenda .sem{grid-template-rows:20px calc((100dvh - 114px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 5 - 20px)}
     #vAgenda .sem .ev{font-size:11px;line-height:1.2;padding:0 1px;overflow-wrap:normal}
@@ -1378,16 +1378,19 @@ function pintarAgenda(){
   const h = hoy(), fechas = [...agenda.keys()].sort();
   const desde = Math.min(cursoDe(fechas[0]), cursoDe(h)), hasta = Math.max(cursoDe(fechas[fechas.length - 1]), cursoDe(h) + 1);
   const anios = Array.from({ length: hasta - desde + 1 }, (_, i) => desde + i);
-  let html = anios.map(y => `<div class="agcab">${y} – ${y + 1}<span></span></div>`).join('');
-  for (let k = 0; k < 53; k++) for (const y of anios){
-    const t0 = inicioCurso(y) + k * 7 * 864e5;
-    if (t0 >= inicioCurso(y + 1)){ html += '<div></div>'; continue; }
+  // Un curso por columna; en el móvil, una sola columna con los cursos uno debajo de otro (sin scroll horizontal).
+  const columnas = movil() ? 1 : anios.length, semanas = [];
+  if (movil()) for (const y of anios){ for (let t = inicioCurso(y); t < inicioCurso(y + 1); t += 7 * 864e5) semanas.push(t); }
+  else for (let k = 0; k < 53; k++) for (const y of anios){ const t = inicioCurso(y) + k * 7 * 864e5; semanas.push(t < inicioCurso(y + 1) ? t : null); }
+  let html = anios.slice(0, columnas).map(y => `<div class="agcab">${y} – ${y + 1}<span></span></div>`).join('');
+  for (const t0 of semanas){
+    if (t0 === null){ html += '<div></div>'; continue; }
     const dias = Array.from({ length: 7 }, (_, i) => isoDe(t0 + i * 864e5));
     html += `<div class="sem">${dias.map(f => `<button class="dia${f === h ? ' hoy' : ''}" data-f="${f}" style="background:#${agenda.get(f)?.festivo ? VERDE_DIA : AZUL_DIA}">${+f.slice(8)}</button>`).join('')}${
       dias.map(htmlEv).join('')}</div>`;
   }
   V.innerHTML = `<div class="paleta">${COLORES.map(([c, n]) => `<button data-color="${c}" title="${n}" aria-label="${n}" style="background:${fondo(c)}"></button>`).join('')}<button class="partir" data-partir title="Partir o unir la casilla" aria-label="Partir o unir la casilla">⊟</button></div>
-    <div class="ag"><div class="aggrid" style="--anios:${anios.length}">${html}</div></div>`;
+    <div class="ag"><div class="aggrid" style="--anios:${columnas}">${html}</div></div>`;
   const A = V.querySelector('.ag');
   let celda = null;
   const dato = f => { if (!agenda.has(f)) agenda.set(f, { fecha: f, texto: '', color: '808080', festivo: false }); return agenda.get(f); };
@@ -1475,6 +1478,7 @@ function pintarAgenda(){
     cabs.forEach((cab, k) => {
       let i = k; while (i + n < sems.length && sems[i].getBoundingClientRect().bottom < tope) i += n;
       const f = sems[i].querySelectorAll('.dia')[3].dataset.f;
+      const c = cursoDe(f); cab.firstChild.textContent = `${c} – ${c + 1}`;
       cab.lastChild.textContent = ' · ' + MESES[+f.slice(5,7) - 1].toUpperCase();
     });
   };

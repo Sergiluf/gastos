@@ -172,6 +172,7 @@
   .filas{border-top:2px solid #9db2de;margin-top:-1px}
   .fila input{width:100%;height:100%;border:0 solid var(--line);background:transparent;outline:none;border-radius:0}
   .fila input:focus{background:#eaf1ff}
+  .fila input.sel{background:#0f172a1f}
   .fila .ret{color:var(--ok)}
   .fila input.des{color:#64748b;font-weight:400}
   .fila input.des{text-align:right}
@@ -761,12 +762,107 @@ function eventosLienzo(L){
     if (el) el.focus(); else e.target.blur();
   });
   arrastrar(L);
+  seleccionar(L);
+}
+// Gastos del mes como en Excel: arrastrar o Mayús para marcar casillas; Ctrl+C / X / V / Z y Supr.
+function seleccionar(L){
+  let hoja = null, a = null, b = null, arrastrando = false, deshacer = null;
+  const filas = h => [...campo(h, 'filas').children];
+  const pos = el => { const f = el.closest('.fila'); return { r: filas(f.closest('.hoja')).indexOf(f), c: [...f.children].indexOf(el) }; };
+  const esCasilla = el => el?.tagName === 'INPUT' && !!el.closest('.fila');
+  const limpiar = () => L.querySelectorAll('.fila input.sel').forEach(x => x.classList.remove('sel'));
+  const rango = () => ({ r0: Math.min(a.r, b.r), r1: Math.max(a.r, b.r), c0: Math.min(a.c, b.c), c1: Math.max(a.c, b.c) });
+  const hay = () => !!L.querySelector('.fila input.sel');
+  const marcar = () => { limpiar(); const g = rango(); if (g.r0 === g.r1 && g.c0 === g.c1) return;
+    filas(hoja).slice(g.r0, g.r1 + 1).forEach(f => [...f.children].slice(g.c0, g.c1 + 1).forEach(x => x.classList.add('sel'))); };
+  const empezar = el => { limpiar(); hoja = el.closest('.hoja'); a = b = pos(el); };
+  const extender = el => { if (el.closest('.hoja') !== hoja) return; b = pos(el); marcar(); };
+  L.addEventListener('mousedown', e => {
+    const el = e.target;
+    if (!esCasilla(el)) return limpiar();
+    if (e.button) return;
+    if (e.shiftKey && hoja?.isConnected && el.closest('.hoja') === hoja){ e.preventDefault(); return extender(el); }
+    empezar(el); arrastrando = true;
+    if (el !== document.activeElement){ e.preventDefault(); el.focus(); el.select(); }
+    addEventListener('mouseup', () => arrastrando = false, { once: true });
+  });
+  L.addEventListener('mouseover', e => { if (arrastrando && esCasilla(e.target)) extender(e.target); });
+  // Pone valores en casillas y guarda fila a fila, en orden.
+  const escribir = async (h, cambios) => {
+    const porFila = new Map(), antes = [];
+    for (const [f, c, v] of cambios){ if (!porFila.has(f)) porFila.set(f, []); porFila.get(f).push([c, v]); }
+    for (const [f, cs] of porFila){
+      antes.push({ f, v: [...f.children].map(x => x.value) });
+      for (const [c, v] of cs){
+        const t = f.children[c], n = t.classList.contains('n') ? numIn(v) : undefined;
+        if (n != null && t.classList.contains('cant') && esSuma(v) && !campo(f,'des').value.trim()) campo(f,'des').value = v.trim();
+        t.value = n != null ? eur(n) : t.classList.contains('con') ? v.trim().toUpperCase() : v;
+      }
+    }
+    for (const f of porFila.keys()) await encolar(f, () => guardarFila(f, h));
+    return antes;
+  };
+  const marcadas = () => { const g = rango(); return filas(hoja).slice(g.r0, g.r1 + 1).map(f => [f, [...f.children].slice(g.c0, g.c1 + 1), g.c0]); };
+  const vaciar = async () => { deshacer = { h: hoja, antes: await escribir(hoja, marcadas().flatMap(([f, xs, c0]) => xs.map((x, i) => [f, c0 + i, '']))) }; };
+  const copiar = e => {
+    if (!hay() || !esCasilla(e.target)) return false;
+    e.preventDefault(); e.clipboardData.setData('text/plain', marcadas().map(([, xs]) => xs.map(x => x.value).join('\t')).join('\n'));
+    return true;
+  };
+  L.addEventListener('copy', copiar);
+  L.addEventListener('cut', e => { if (copiar(e)) vaciar(); });
+  L.addEventListener('paste', async e => {
+    const el = e.target; if (!esCasilla(el)) return;
+    const datos = e.clipboardData.getData('text/plain').replace(/\r/g, '').replace(/\n$/, '').split('\n').map(x => x.split('\t'));
+    const uno = datos.length === 1 && datos[0].length === 1;
+    if (uno && !hay()) return;   // pegar un solo texto dentro de la casilla: lo normal
+    e.preventDefault();
+    if (!hay()) empezar(el);
+    const h = hoja, g = rango();
+    const alto = uno ? g.r1 - g.r0 + 1 : datos.length, ancho = uno ? g.c1 - g.c0 + 1 : Math.max(...datos.map(x => x.length));
+    while (filas(h).length < g.r0 + alto) anadirFila(h.dataset.mes);
+    const fs = filas(h), cambios = [];
+    for (let i = 0; i < alto; i++) for (let j = 0; j < ancho && g.c0 + j < 4; j++){
+      const v = uno ? datos[0][0] : datos[i][j];
+      if (v !== undefined) cambios.push([fs[g.r0 + i], g.c0 + j, v]);
+    }
+    a = { r: g.r0, c: g.c0 }; b = { r: g.r0 + alto - 1, c: Math.min(3, g.c0 + ancho - 1) }; marcar();
+    deshacer = { h, antes: await escribir(h, cambios) };
+  });
+  L.addEventListener('keydown', e => {
+    const el = e.target; if (!esCasilla(el)) return;
+    const k = e.key;
+    if (k === 'Escape') return limpiar();
+    if (e.shiftKey && k.startsWith('Arrow')){
+      const lado = k === 'ArrowLeft' || k === 'ArrowRight';
+      if (lado && !hay() && el.value && !(el.selectionStart === 0 && el.selectionEnd === el.value.length)) return;
+      e.preventDefault();
+      if (!hay()) empezar(el);
+      b = { r: Math.max(0, Math.min(filas(hoja).length - 1, b.r + (k === 'ArrowDown') - (k === 'ArrowUp'))), c: Math.max(0, Math.min(3, b.c + (k === 'ArrowRight') - (k === 'ArrowLeft'))) };
+      return marcar();
+    }
+    if ((k === 'Delete' || k === 'Backspace') && hay()){ e.preventDefault(); return void vaciar(); }
+    if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && deshacer?.h.isConnected){
+      e.preventDefault();
+      const { h, antes } = deshacer; deshacer = null; limpiar();
+      const usadas = new Set(), cambios = [];
+      for (const { f, v } of antes){
+        // Si la fila se quitó al vaciarla, se recupera en la primera libre.
+        let d = f.isConnected ? f : filas(h).find(x => !x.dataset.id && !usadas.has(x) && [...x.children].every(i => !i.value));
+        if (!d){ anadirFila(h.dataset.mes); d = filas(h).at(-1); }
+        usadas.add(d); v.forEach((t, c) => cambios.push([d, c, t]));
+      }
+      return void escribir(h, cambios);
+    }
+    if (hay() && k.length === 1 && !e.ctrlKey && !e.metaKey) limpiar();
+  });
 }
 // Arrastrar con el ratón mueve el lienzo desde cualquier sitio; un clic sin arrastrar entra en la celda.
 function arrastrar(L){
   let a = null, movido = false;
   L.addEventListener('mousedown', e => {
     movido = false;
+    if (e.target.tagName === 'INPUT' && e.target.closest('.fila')) return;   // en los gastos, arrastrar marca casillas
     if (e.button || e.target === L || e.target === document.activeElement) return;
     e.preventDefault();
     a = { x: e.clientX, y: e.clientY, l: L.scrollLeft, t: L.scrollTop, el: e.target };

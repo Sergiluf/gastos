@@ -1425,6 +1425,15 @@ function pintarAgenda(){
     marcar();
   });
   A.addEventListener('mouseover', e => { const el = marcando && e.target.closest('.ev'); if (el){ fin = posDe(el); marcar(); } });
+  // Escribir sobre una casilla seleccionada la edita y sustituye el texto, como en Excel.
+  A.addEventListener('keydown', e => {
+    const el = e.target, atajo = (e.ctrlKey || e.metaKey) && !e.getModifierState('AltGraph');
+    if (!el.classList.contains('ev') || el.isContentEditable || atajo || (e.key.length !== 1 && e.key !== 'Dead')) return;
+    A.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
+    ancla = fin = posDe(el);
+    el.contentEditable = 'plaintext-only';
+    getSelection().selectAllChildren(el);
+  });
   // Flechas: moverse entre casillas (con Mayús, ampliar la selección).
   A.addEventListener('keydown', e => {
     const paso = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];

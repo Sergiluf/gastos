@@ -283,7 +283,7 @@
 .sem>*{box-sizing:border-box;min-width:0;border:solid #64748b;border-width:0 1px 1px 0;color:#0f172a}
 .sem .dia{font:inherit;font-size:13px;font-weight:600;line-height:22px;padding:0;border-radius:0;cursor:pointer}
 .sem .dia.hoy{font-weight:900;font-size:14px}
-.sem>.mes{box-shadow:inset 0 var(--t,0px) #000,inset 0 calc(-1 * var(--b,0px)) #000,inset var(--l,0px) 0 #000,inset calc(-1 * var(--r,0px)) 0 #000}
+.sem>.mes{box-shadow:inset 0 var(--t,0px) #334155,inset 0 calc(-1 * var(--b,0px)) #334155,inset var(--l,0px) 0 #334155,inset calc(-1 * var(--r,0px)) 0 #334155}
 .sem .ev{display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:0 3px;border-radius:0;font-size:12.5px;font-weight:700;line-height:14px;outline:none;cursor:default;overflow-wrap:anywhere}
 .sem .ev:focus{box-shadow:inset 0 0 0 3px #2563eb}
 .sem .ev[contenteditable]{cursor:text}
@@ -1311,10 +1311,10 @@ function pintarAgenda(){
     const dow = (new Date(f).getUTCDay() + 6) % 7;
     const fuera = n => { const g = otro(f, n); return !g.startsWith(mesHoy) || cursoDe(g) !== cursoDe(f); };
     el.classList.add('mes');
-    if (el.classList.contains('dia')){ if (fuera(-7)) el.style.setProperty('--t', '3px'); }
-    else if (fuera(7)) el.style.setProperty('--b', '3px');
-    if (!dow || fuera(-1)) el.style.setProperty('--l', '3px');
-    if (dow === 6 || fuera(1)) el.style.setProperty('--r', '3px');
+    if (el.classList.contains('dia')){ if (fuera(-7)) el.style.setProperty('--t', '2px'); }
+    else if (fuera(7)) el.style.setProperty('--b', '2px');
+    if (!dow || fuera(-1)) el.style.setProperty('--l', '2px');
+    if (dow === 6 || fuera(1)) el.style.setProperty('--r', '2px');
   }));
   arrastrar(A);
   // La semana de hoy, en el centro.

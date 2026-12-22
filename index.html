@@ -272,6 +272,8 @@
   .ah .ar[data-d].neg>*{font-weight:800}
   .at{position:relative}
   .ah .ar input.sel{background:#bcd3ff}
+  .ah .ar input::placeholder{color:#d97706;opacity:1}
+  .ah .ar b.estimado{color:#d97706}
   .ah .ar input.prev{box-shadow:inset 0 0 0 1px var(--acc);background:#dbe8ff}
   .asa{position:absolute;width:9px;height:9px;background:var(--acc);border:1px solid #fff;cursor:crosshair;z-index:2}
 #vHist{height:calc(100dvh - 61px - env(safe-area-inset-top) - env(safe-area-inset-bottom));box-sizing:border-box;padding:18px 0;display:flex;flex-direction:column;gap:12px}
@@ -1150,17 +1152,28 @@ async function guardarApartado(lista, orden, concepto, inp){
 const prepagoDia = () => sumaLista('prepago') - (hoy() < '2027-01-01' ? ah.ap.filter(a => a.lista === 'prepago' && a.concepto.startsWith('SURVIVAL')).reduce((t,a) => t + Number(a.importe), 0) : 0);
 const sumaLista = id => ah.ap.filter(a => a.lista === id).reduce((t,a) => t + Number(a.importe), 0);
 function totalesAhorro(){
-  const pts = [];
+  const pts = [], mes = state.mesAhorro, actual = hoy().slice(0,7);
+  const nomina = Number(ah.ap.find(a => a.lista === 'nomina')?.importe || 0);
+  // Día 1 estimado (no se guarda): con el último día del mes anterior relleno, lo que había más la nómina.
+  const ayer = isoDe(Date.parse(mes + '-01') - 864e5), ante = ah.saldos[ayer];
+  const est = mes >= actual && ante && !ah.saldos[mes + '-01'] ? { f: mes + '-01', dinero: Number(ante.dinero) + nomina, prepago: Number(ante.prepago) } : null;
   document.querySelectorAll('#vAhorro .ar[data-d]').forEach(row => {
-    const i = row.querySelectorAll('input'), a = ah.saldos[i[0].dataset.f], b = ah.saldos[i[2].dataset.f];   // si el mes anterior es más corto, repite su último día
+    const i = row.querySelectorAll('input'), esEst = est?.f === i[0].dataset.f;
+    const a = esEst ? est : ah.saldos[i[0].dataset.f], b = ah.saldos[i[2].dataset.f];   // si el mes anterior es más corto, repite su último día
+    i[0].placeholder = esEst ? num0(est.dinero) : ''; i[1].placeholder = esEst ? num0(est.prepago) : '';
+    row.querySelector('b').classList.toggle('estimado', esEst);
     const v = a && b ? Number(a.dinero) + Number(a.prepago) - Number(b.dinero) - Number(b.prepago) : null;
     row.querySelector('b').textContent = v == null ? '' : num0(v);
     if (v != null) pts.push({ d: +row.dataset.d, v });
   });
-  const ult = Object.keys(ah.saldos).sort().pop();
-  const banco = ult ? Number(ah.saldos[ult].dinero) : 0, nom = Number(ah.ap.find(a => a.lista === 'nomina')?.importe || 0);
-  const pre = sumaLista('prepago');
+  // El recuadro de abajo es el del mes que se está viendo; la nómina pendiente solo cuenta en el mes en curso.
+  const ult = Object.keys(ah.saldos).filter(f => mes === actual ? f.slice(0,7) <= mes : f.slice(0,7) === mes).sort().pop();
+  const x = ult ? ah.saldos[ult] : est;
+  const banco = x ? Number(x.dinero) : 0, nom = mes === actual ? nomina : 0;
+  const pre = mes === actual ? sumaLista('prepago') : Number(x?.prepago || 0);
   $('#vAhorro .sBanco').textContent = num0(banco); $('#vAhorro .sPre').textContent = num0(pre);
+  const sNom = $('#vAhorro .sNom'); sNom.disabled = mes !== actual;
+  if (document.activeElement !== sNom) sNom.value = mes === actual && nom ? num0(nom) : '';
   $('#vAhorro .sTot').textContent = num0(banco + nom + pre);
   graficaDias(pts, document.querySelectorAll('#vAhorro .ar[data-d]').length);
 }
@@ -1180,10 +1193,10 @@ function graficaDias(pts, dias){
   const cada = (W - L - R) / dias < 17 ? 2 : 1;
   for (let d = 1; d <= dias; d += cada) g += `<text x="${x(d)}" y="${H-8}" text-anchor="middle">${d}</text>`;
   // Del mes en curso, lo que queda por llegar (después de hoy) va sombreado y en otro color.
-  const corte = state.mesAhorro === hoy().slice(0,7) ? +hoy().slice(8) : dias;
+  const corte = state.mesAhorro === hoy().slice(0,7) ? +hoy().slice(8) : state.mesAhorro > hoy().slice(0,7) ? 0 : dias;
   const trazo = (l, color, extra = '') => l.length ? `<path d="${l.map((p,i) => `${i ? 'L' : 'M'}${x(p.d).toFixed(1)},${y(p.v).toFixed(1)}`).join('')}" fill="none" stroke="${color}" stroke-width="2.5"${extra}/>` : '';
   const hechos = pts.filter(p => p.d <= corte), faltan = pts.filter(p => p.d > corte);
-  const fondo = corte < dias ? `<rect x="${x(corte)}" y="${T}" width="${x(dias) - x(corte)}" height="${H - T - B}" fill="#fdf1de"/>` : '';
+  const fondo = corte < dias ? `<rect x="${x(Math.max(1, corte))}" y="${T}" width="${x(dias) - x(Math.max(1, corte))}" height="${H - T - B}" fill="#fdf1de"/>` : '';
   caja.innerHTML = `<svg width="${W}" height="${H}" font-size="11" fill="#475569">${fondo}${g}${trazo(hechos,'#1d5f85')}${
     trazo(faltan.length ? [...hechos.slice(-1), ...faltan] : [], '#d97706', ' stroke-dasharray="6 4"')}${
     pts.map(p => `<circle cx="${x(p.d)}" cy="${y(p.v)}" r="3.5" fill="${p.d > corte ? '#d97706' : '#1d5f85'}"><title>Día ${p.d}: ${num0(p.v)}</title></circle>`).join('')}</svg>`;

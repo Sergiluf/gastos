@@ -63,7 +63,7 @@
   /* Lienzo como el Excel: años en horizontal, meses en vertical, y se recorre desplazándolo en las dos direcciones.
      El alto de fila (--rh) se calcula en cada mes con sus filas (--n) para que quepa entero en la pantalla. */
   .enHoja{overflow:hidden}
-  .enHoja .wrap{max-width:1204px}
+  .enHoja .wrap{max-width:1178px}
   .lienzo{height:calc(100dvh - 61px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;container-type:size}
   .lienzo.moviendo{cursor:grabbing;user-select:none}
   .lienzo.moviendo *{cursor:grabbing!important}
@@ -79,7 +79,7 @@
   .anual .tot3{border-radius:0}
   /* Fijos: un año, por secciones (concepto × mes) */
   .lienzo.lf{scroll-snap-type:none}
-  .anios{width:max(100%,900px);max-width:1180px;margin:0 auto;padding:18px 0 14px}
+  .anios{width:max(100%,900px);max-width:1154px;margin:0 auto;padding:18px 0 14px}
   .fbar{position:sticky;left:0;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:14px}
   .fsel{display:flex;gap:2px;padding:3px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow-x:auto;max-width:100%}
   .fsel button{border:0;background:none;border-radius:9px;padding:6px 16px;font:inherit;font-weight:600;font-size:14px;color:#475569;cursor:pointer}
@@ -87,7 +87,7 @@
   .fh{--mut:#18202f;color:#18202f;font-weight:500;--rh:clamp(13px,calc((100dvh - 230px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),28px);font-size:min(13px,calc(var(--rh) - 4px));font-variant-numeric:tabular-nums}
   .fsec{margin-top:11px;border:1px solid #cbd5e1;border-radius:10px;overflow:clip;background:var(--panel)}
   .sec-recibos{--c:#2563eb;--t:#e8f0fe;--tt:#cfdefc} .sec-otros{--c:#7c3aed;--t:#f1eafd;--tt:#e0d2fb} .sec-comida{--c:#059669;--t:#e3f6ee;--tt:#c5ecda} .sec-alquiler{--c:#be123c;--t:#fde8ec;--tt:#fbcfd8}
-  .fr{display:grid;grid-template-columns:minmax(148px,1.6fr) repeat(12,minmax(52px,1fr)) 82px 68px;height:var(--rh);border-bottom:1px solid var(--line);white-space:nowrap}
+  .fr{display:grid;grid-template-columns:122px repeat(12,minmax(52px,1fr)) 82px 68px;height:var(--rh);border-bottom:1px solid var(--line);white-space:nowrap}
   @media (max-width:900px){.fh{--rh:clamp(13px,calc((100dvh - 270px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--n)),28px)}}
   .fr>*{min-width:0;height:100%;line-height:var(--rh);padding:0 4px;text-align:right;overflow:hidden}
   .fr>*+*{border-left:1px solid var(--line)}
@@ -264,7 +264,7 @@
 .fh .fr.suma{border-color:#b45309}
 .fh .fr.suma>*{background:#fde8c2}
 .fh .fr.suma>:first-child,.fh .fr.suma>:nth-child(n+14){background:#fbd48a}
-.fnotas{margin-top:26px;display:grid;grid-template-columns:minmax(148px,1.6fr) repeat(12,minmax(52px,1fr)) 82px 68px;height:max(calc(var(--rh) * 4),108px)}
+.fnotas{margin-top:26px;display:grid;grid-template-columns:122px repeat(12,minmax(52px,1fr)) 82px 68px;height:max(calc(var(--rh) * 4),108px)}
 .fnotas>*{box-sizing:border-box;min-width:0;border:1px solid #475569;border-width:1px 0 1px 1px;background:#fff}
 .fnotas>:first-child{border:0;background:transparent}
 .fnotas>:nth-child(2){border-radius:8px 0 0 8px}
@@ -299,7 +299,7 @@
 .sem>.par.mes::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inherit}
 .paleta .partir{background:#fff;font-size:15px;line-height:18px;color:#0f172a}
 
-.enHoja .tabbar{padding-left:max(0px,calc((100% - 1204px)/2));padding-right:max(0px,calc((100% - 1204px)/2))}
+.enHoja .tabbar{padding-left:max(0px,calc((100% - 1178px)/2));padding-right:max(0px,calc((100% - 1178px)/2))}
 </style>
 </head>
 <body>

@@ -305,6 +305,7 @@
   .ah .ar[data-d].neg>*{font-weight:800}
   .at{position:relative}
   .ah .ar input.sel{background:#bcd3ff}
+  .ah .ar input::selection{background:transparent;color:inherit}
   .ah .ar input::placeholder{color:#d97706;opacity:1}
   .ah .ar b.estimado{color:#d97706}
   .ah .ar input.prev{box-shadow:inset 0 0 0 1px var(--acc);background:#dbe8ff}
@@ -1305,6 +1306,8 @@ function arrastreAhorro(A){
     addEventListener('mouseup', soltar, { once: true });
     pintar();
   });
+  // Como en Excel: un clic marca la casilla (escribir la sustituye); doble clic pone el cursor para corregir.
+  at.addEventListener('dblclick', e => e.target.tagName === 'INPUT' && e.target.setSelectionRange(e.target.value.length, e.target.value.length));
   at.addEventListener('mouseover', e => {
     const i = indice(e); if (!modo || i < 0) return;
     if (modo === 'sel' && i !== sel.fin){ sel.fin = i; document.activeElement.blur(); getSelection().removeAllRanges(); pintar(); }

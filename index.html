@@ -566,6 +566,9 @@ document.addEventListener('keydown', e => {
 document.addEventListener('dblclick', e => { if (e.target.matches?.(CANTIDAD) && e.target.value) negritaCelda(e.target); });
 
 /* ---------- navegación ---------- */
+// La app instalada en el PC se abre siempre con el ancho de la tabla de fijos.
+if (matchMedia('(display-mode: standalone)').matches && matchMedia('(pointer: fine)').matches)
+  try { resizeTo(1178 + outerWidth - innerWidth, outerHeight); } catch {}
 document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { state.vista = b.dataset.v; try { localStorage.setItem('gastos_vista', state.vista); } catch {} render(); });
 $('#prevA').onclick = () => { state.anio--; render(); };
 $('#nextA').onclick = () => { state.anio++; render(); };
@@ -1752,12 +1755,14 @@ function pintarAgenda(){
     }
   });
   arrastrar(A);
-  // La semana de hoy, en el centro.
+  // Al entrar, el mes en curso queda centrado (en ancho, la columna de su curso).
   const marca = A.querySelector('.dia.hoy')?.parentElement;
   if (marca){
-    const a = A.getBoundingClientRect(), m = marca.getBoundingClientRect();
+    const a = A.getBoundingClientRect(), m = marca.getBoundingClientRect(), arriba = cabs[0].offsetHeight;
+    const cajas = [...A.querySelectorAll('.sem > .mes')].map(x => x.getBoundingClientRect());
+    const t = Math.min(...cajas.map(c => c.top)), alto = Math.max(...cajas.map(c => c.bottom)) - t;
     A.scrollLeft += m.left - a.left - (a.width - m.width) / 2;
-    A.scrollTop += m.top - a.top - (a.height - m.height) / 2;
+    A.scrollTop += t - a.top - arriba - Math.max(0, (a.height - arriba - alto) / 2);
   }
   ponerMes();
 }

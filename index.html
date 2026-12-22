@@ -130,6 +130,19 @@
   .fijo.cero b{color:var(--mut)}
   .hoja .fg input.ayuda{width:100%;border-width:0 0 0 1px;border-style:solid;border-color:var(--line);border-radius:0;background:transparent;font:inherit;outline:none}
   .hoja .fg input.ayuda:focus{background:#eaf1ff}
+  .hoja .fg input.ayuda{color:#15803d;font-weight:700}
+  .hoja .fg>i{font-style:normal}
+  body.ancha .wrap{max-width:none}
+  body.ancha .tabbar{padding-left:0;padding-right:0}
+  /* Móvil: solo Gastos y Agenda, con la semana entera a lo ancho. */
+  @media (max-width:700px){
+    .tabbar button[data-v="Fijos"],.tabbar button[data-v="Ahorro"],.tabbar button[data-v="Hist"]{display:none}
+    #vAgenda .aggrid{grid-template-columns:repeat(var(--anios),calc(100vw - 30px))}
+    #vAgenda .sem{grid-template-rows:20px 66px}
+    #vAgenda .sem .ev{font-size:9.5px;line-height:11px;padding:0 1px}
+    #vAgenda .sem .par>.ev{font-size:8.5px;line-height:10px}
+    .paleta{gap:4px}
+  }
   .fijo b{font-weight:inherit}
   .filas{border-top:2px solid #9db2de;margin-top:-1px}
   .fila input{width:100%;height:100%;border:0 solid var(--line);background:transparent;outline:none;border-radius:0}
@@ -522,8 +535,10 @@ document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { sta
 $('#prevA').onclick = () => { state.anio--; render(); };
 $('#nextA').onclick = () => { state.anio++; render(); };
 function render(){
+  if (matchMedia('(max-width:700px)').matches && !['Mes','Agenda'].includes(state.vista)) state.vista = 'Mes';
   ['Mes','Fijos','Resumen','Ahorro','Hist','Agenda','Mas'].forEach(v => $('#v'+v).classList.toggle('hidden', v !== state.vista));
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.v === state.vista));
+  document.body.classList.toggle('ancha', ['Mes','Agenda'].includes(state.vista));
   document.body.classList.toggle('enHoja', ['Mes','Fijos','Ahorro','Hist','Agenda'].includes(state.vista));
   const anual = state.vista === 'Resumen';
   $('#titulo').classList.toggle('hidden', anual);
@@ -557,9 +572,9 @@ function hojaHTML(mes, h, filas){
   return `<section class="hoja${mes === hoy().slice(0,7) ? ' actual' : ''}" data-mes="${mes}" style="--n:${filas + GRUPOS.length + 1}">
     <h2>${MESES[m-1]} ${y}</h2>
     <div>${GRUPOS.map(g => { const de = h.fijos.filter(f => f.g === g), ayuda = de.reduce((a,f) => a + (f.r || 0), 0);
-      const t = de.reduce((a,f) => a + f.v, 0) + (g === 'ALQUILER' ? ayuda : 0);
+      const t = de.reduce((a,f) => a + f.v, 0) + ayuda;   // importe entero; el retorno va al lado
       return `<div class="fijo${t ? '' : ' cero'}"><div class="fg"><span>${g}</span><b class="n">${eur(t)}</b><i></i>${g === 'ALQUILER'
-        ? `<input class="n ayuda" inputmode="decimal" autocomplete="off" aria-label="Ayuda del alquiler" value="${ayuda ? eur(ayuda) : ''}">` : '<i></i>'}</div></div>`; }).join('')}</div>
+        ? `<input class="n ayuda" inputmode="decimal" autocomplete="off" aria-label="Ayuda del alquiler" value="${ayuda ? eur(ayuda) : ''}">` : `<i class="n">${ayuda ? eur(ayuda) : ''}</i>`}</div></div>`; }).join('')}</div>
     <div class="filas">${h.movs.map(filaHTML).join('')}${filaHTML().repeat(filas - h.movs.length)}</div>
     <div class="tot3">
       <div><small>Ingresos</small><input class="ingreso" inputmode="decimal" autocomplete="off" aria-label="Ingreso del mes" placeholder="—"></div>

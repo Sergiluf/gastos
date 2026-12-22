@@ -149,8 +149,10 @@
     #vAgenda .ag{overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
     #vAgenda .agcab{border-radius:0;margin-bottom:0}
     #vAgenda .aggrid{grid-template-columns:repeat(var(--anios),100vw);gap:0 8px;padding:0}
-    #vAgenda .sem{grid-template-rows:20px calc(100vw / 7 + 4px)}
-    #vAgenda .sem .ev{font-size:11px;line-height:1.2;padding:0 1px;overflow-wrap:normal}
+    #vAgenda .sem{grid-template-rows:17px calc(100vw / 7 + 14px)}
+    #vAgenda .sem .dia{font-size:12px;line-height:16px}
+    #vAgenda .sem .dia.hoy{font-size:13px}
+    #vAgenda .sem .ev{font-size:7px;line-height:9px;padding:0 1px;overflow-wrap:anywhere}
     #vAgenda .paleta{display:none}
     #vAgenda .aggrid{pointer-events:none}   /* en el móvil solo se mira */
   }
@@ -1323,33 +1325,10 @@ const cursoDe = f => { let y = +f.slice(0,4) + 1; while (isoDe(inicioCurso(y)) >
 
 // La casilla de un día, entera o partida en dos (partida = tiene color2).
 const movil = () => matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)').matches;
-// En el móvil se encoge la letra hasta que el texto quepa sin cortar palabras, a lo ancho y a lo alto.
-let regla;
-function letra(texto){
-  if (!movil() || !texto) return '';
-  (regla ||= document.createElement('canvas').getContext('2d')).font = '700 11px Inter, system-ui, sans-serif';
-  const ancho = w => regla.measureText(w).width, hueco = innerWidth / 7 - 4, alto = innerWidth / 7 + 2;
-  let t = 11;
-  for (; t > 6; t -= .25){
-    const cabe = hueco * 11 / t;
-    let lineas = 0, ok = true;
-    for (const l of texto.split('\n')){
-      let actual = '';
-      for (const w of l.split(/\s+/)){
-        if (ancho(w) > cabe) ok = false;
-        const junta = actual ? actual + ' ' + w : w;
-        if (actual && ancho(junta) > cabe){ lineas++; actual = w; } else actual = junta;
-      }
-      lineas++;
-    }
-    if (ok && lineas * t * 1.2 <= alto) break;
-  }
-  return t < 11 ? `font-size:${t}px;` : '';
-}
 function htmlEv(f){
   const a = agenda.get(f);
   const mitad = p => { const d = p === 2 ? { texto: a.texto2, color: a.color2 } : a;
-    return `<div class="ev" tabindex="0" spellcheck="false" data-f="${f}" data-p="${p}" style="${letra(d?.texto)}background:${fondoDia(f, d)}">${esc(d?.texto || '')}</div>`; };
+    return `<div class="ev" tabindex="0" spellcheck="false" data-f="${f}" data-p="${p}" style="background:${fondoDia(f, d)}">${esc(d?.texto || '')}</div>`; };
   return a?.color2 ? `<div class="par" data-f="${f}">${mitad(1)}${mitad(2)}</div>` : mitad(1);
 }
 let agendaCopia = null;   // lo copiado con Ctrl+C
@@ -1428,7 +1407,6 @@ function pintarAgenda(){
     el.removeAttribute('contenteditable');
     const texto = el.innerText.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').trim().toUpperCase(), d = dato(el.dataset.f);
     el.textContent = texto;
-    el.style.fontSize = ''; el.style.cssText += letra(texto);
     if (!d.color2 && el.dataset.p === '2') return;
     const [kt, kc] = el.dataset.p === '2' ? ['texto2', 'color2'] : ['texto', 'color'];
     el.style.background = fondoDia(el.dataset.f, { texto, color: d[kc] });

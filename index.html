@@ -1494,7 +1494,7 @@ function pintarAgenda(){
     cabs.forEach((cab, k) => {
       let i = k; while (i + n < sems.length && sems[i].getBoundingClientRect().bottom < centro) i += n;
       const f = sems[i].querySelectorAll('.dia')[3].dataset.f;
-      const c = cursoDe(f); cab.firstChild.textContent = `${c} – ${c + 1}`;
+      cab.firstChild.textContent = f.slice(0,4);   // el año del mes que se muestra
       cab.lastChild.textContent = ' · ' + MESES[+f.slice(5,7) - 1].toUpperCase();
     });
   };

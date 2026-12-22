@@ -313,7 +313,7 @@
 .fh .fr.suma{border-color:#b45309}
 .fh .fr.suma>*{background:#fde8c2}
 .fh .fr.suma>:first-child,.fh .fr.suma>:nth-child(n+14){background:#fbd48a}
-.fnotas{margin-top:26px;display:grid;grid-template-columns:122px repeat(12,minmax(52px,1fr)) 82px 68px;height:max(calc(var(--rh) * 4),108px)}
+.fnotas{margin-top:26px;display:grid;grid-template-columns:122px repeat(12,minmax(52px,1fr)) 82px 68px;height:max(calc(var(--rh) * 3),88px)}
 .fnotas>*{box-sizing:border-box;min-width:0;border:1px solid #475569;border-width:1px 0 1px 1px;background:#fff}
 .fnotas>:first-child{border:0;background:transparent}
 .fnotas>:nth-child(2){border-radius:8px 0 0 8px}
@@ -1009,7 +1009,7 @@ const SECCIONES = [
 ];
 const seccionDe = c => ({ ALQUILER:'alquiler', COMIDA:'comida', RECIBOS:'recibos', GASTOS:'otros' })[grupoDe(c.toUpperCase())];
 const celdasSuma = () => `${INI.map(() => '<span class="sm"></span>').join('')}<b class="st"></b><span class="sd"></span>`;
-const NOTAS_FIJOS = 7;
+const NOTAS_FIJOS = 6;
 function panelFijos(y){
   const d = state.cache[y], ord = {}, val = {};
   // Año sin datos: se proponen los conceptos del año anterior
@@ -1076,14 +1076,17 @@ async function renderFijos(){
     anios.map(a => `<button type="button" data-a="${a}" class="${a === y ? 'on' : ''}">${a}</button>`).join('')}</div></div>${panelFijos(y)}</div></div>`;
   const L = caja.querySelector('.lienzo'), panel = L.querySelector('.fh');
   totalesFijos(panel);
-  notas.filter(x => x.anio === y).forEach(x => { const i = panel.querySelector(`.nt[data-o="${x.orden}"]`); if (i) i.value = x.texto; });
+  notas.filter(x => x.anio === y).forEach(x => { const i = panel.querySelector(`.nt[data-o="${x.orden}"]`); if (i) i.value = x.texto.replace(/\s+$/, ''); });
   // Las casillas de notas ocupan lo que queda de pantalla y crecen si el texto pide más: sin barra de desplazamiento.
   const cajaNotas = panel.querySelector('.fnotas');
   const ajustar = () => {
-    cajaNotas.style.height = '';
-    const alto = Math.max(...[...cajaNotas.querySelectorAll('textarea')].map(t => t.scrollHeight + 3));
-    const hueco = L.clientHeight - (cajaNotas.getBoundingClientRect().top - L.getBoundingClientRect().top + L.scrollTop) - 14;
-    cajaNotas.style.height = Math.max(alto, hueco, cajaNotas.offsetHeight) + 'px';
+    const ts = [...cajaNotas.querySelectorAll('textarea')], medir = () => Math.max(...ts.map(t => t.scrollHeight + 3));
+    cajaNotas.style.height = '0px'; ts.forEach(t => t.style.lineHeight = '');
+    // Una fila menos que el hueco libre; si el texto no cabe, se aprieta el interlineado en vez de salir barra.
+    const hueco = Math.max(60, L.clientHeight - (cajaNotas.getBoundingClientRect().top - L.getBoundingClientRect().top + L.scrollTop) - 34);
+    const alto = medir();
+    if (alto > hueco){ const lh = Math.max(13, Math.floor(20 * (hueco - 9) / (alto - 9))) + 'px'; ts.forEach(t => t.style.lineHeight = lh); }
+    cajaNotas.style.height = Math.max(hueco, medir()) + 'px';
   };
   ajustar(); cajaNotas.addEventListener('input', ajustar); new ResizeObserver(ajustar).observe(L);
   state.cache[y].fijos.filter(f => f.negrita).forEach(f => panel.querySelector(`.fila-f[data-c="${CSS.escape(f.concepto)}"] .v[data-m="${+f.mes.slice(5,7) - 1}"]`)?.classList.add('b'));

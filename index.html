@@ -289,6 +289,12 @@
 .sem .ev[contenteditable]{cursor:text}
 .agvacia{margin:auto;text-align:center;color:#475569}
 .agvacia label{display:inline-block;padding:10px 18px;border-radius:10px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer}
+.sem>.par{display:flex;flex-direction:column}
+.par>.ev{flex:1;min-height:0;font-size:11.5px;line-height:13px}
+.sem .par>.ev+.ev{border-top:1px solid #64748b}
+.sem>.par.mes{position:relative}
+.sem>.par.mes::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inherit}
+.paleta .partir{background:#fff;font-size:15px;line-height:18px;color:#0f172a}
 
 </style>
 </head>
@@ -1230,6 +1236,13 @@ const isoDe = t => new Date(t).toISOString().slice(0,10);
 const inicioCurso = y => { const t = Date.UTC(y, 8, 1); return t - (new Date(t).getUTCDay() + 6) % 7 * 864e5; };
 const cursoDe = f => { let y = +f.slice(0,4) + 1; while (isoDe(inicioCurso(y)) > f) y--; return y; };
 
+// La casilla de un día, entera o partida en dos (partida = tiene color2).
+function htmlEv(f){
+  const a = agenda.get(f);
+  const mitad = p => { const d = p === 2 ? { texto: a.texto2, color: a.color2 } : a;
+    return `<div class="ev" tabindex="0" spellcheck="false" data-f="${f}" data-p="${p}" style="background:${fondoDia(f, d)}">${esc(d?.texto || '')}</div>`; };
+  return a?.color2 ? `<div class="par" data-f="${f}">${mitad(1)}${mitad(2)}</div>` : mitad(1);
+}
 async function renderAgenda(){
   $('#titulo').textContent = '';
   const filas = await todas('gastos_agenda', 'fecha');
@@ -1253,16 +1266,16 @@ function pintarAgenda(){
     if (t0 >= inicioCurso(y + 1)){ html += '<div></div>'; continue; }
     const dias = Array.from({ length: 7 }, (_, i) => isoDe(t0 + i * 864e5));
     html += `<div class="sem">${dias.map(f => `<button class="dia${f === h ? ' hoy' : ''}" data-f="${f}" style="background:#${agenda.get(f)?.festivo ? VERDE_DIA : AZUL_DIA}">${+f.slice(8)}</button>`).join('')}${
-      dias.map(f => { const a = agenda.get(f); return `<div class="ev" tabindex="0" spellcheck="false" data-f="${f}" style="background:${fondoDia(f, a)}">${esc(a?.texto || '')}</div>`; }).join('')}</div>`;
+      dias.map(htmlEv).join('')}</div>`;
   }
-  V.innerHTML = `<div class="paleta">${COLORES.map(([c, n]) => `<button data-color="${c}" title="${n}" aria-label="${n}" style="background:${fondo(c)}"></button>`).join('')}</div>
+  V.innerHTML = `<div class="paleta">${COLORES.map(([c, n]) => `<button data-color="${c}" title="${n}" aria-label="${n}" style="background:${fondo(c)}"></button>`).join('')}<button class="partir" data-partir title="Partir o unir la casilla" aria-label="Partir o unir la casilla">⊟</button></div>
     <div class="ag"><div class="aggrid" style="--anios:${anios.length}">${html}</div></div>`;
   const A = V.querySelector('.ag');
   let celda = null;
   const dato = f => { if (!agenda.has(f)) agenda.set(f, { fecha: f, texto: '', color: '808080', festivo: false }); return agenda.get(f); };
   const guardar = (el, f) => encolar(el, async () => {
-    const { fecha, texto, color, festivo } = dato(f);
-    const { error } = await sb.from('gastos_agenda').upsert({ fecha, texto, color, festivo }, { onConflict: 'user_id,fecha' });
+    const { fecha, texto, color, festivo, texto2 = '', color2 = null } = dato(f);
+    const { error } = await sb.from('gastos_agenda').upsert({ fecha, texto, color, festivo, texto2, color2 }, { onConflict: 'user_id,fecha' });
     if (error) throw error;
   });
   A.addEventListener('focusin', e => {
@@ -1274,12 +1287,14 @@ function pintarAgenda(){
     el.removeAttribute('contenteditable');
     const texto = el.textContent.replace(/\s+/g, ' ').trim().toUpperCase(), d = dato(el.dataset.f);
     el.textContent = texto;
-    el.style.background = fondoDia(el.dataset.f, { ...d, texto });
-    if (texto === d.texto) return;
-    d.texto = texto;
+    if (!d.color2 && el.dataset.p === '2') return;
+    const [kt, kc] = el.dataset.p === '2' ? ['texto2', 'color2'] : ['texto', 'color'];
+    el.style.background = fondoDia(el.dataset.f, { texto, color: d[kc] });
+    if (texto === (d[kt] || '')) return;
+    d[kt] = texto;
     // Un evento ya conocido escrito en una casilla vacía coge su color.
-    const igual = texto && d.color === '808080' && [...agenda.values()].find(a => a !== d && a.texto === texto && a.color !== '808080');
-    if (igual){ d.color = igual.color; el.style.background = fondoDia(el.dataset.f, d); }
+    const igual = texto && d[kc] === '808080' && [...agenda.values()].find(a => a !== d && a.texto === texto && a.color !== '808080');
+    if (igual){ d[kc] = igual.color; el.style.background = fondoDia(el.dataset.f, { texto, color: d[kc] }); }
     guardar(el, el.dataset.f);
   });
   A.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('ev')){ e.preventDefault(); e.target.blur(); } });
@@ -1299,14 +1314,16 @@ function pintarAgenda(){
   const P = V.querySelector('.paleta');
   P.addEventListener('mousedown', e => e.preventDefault());   // no quitar el foco de la casilla
   P.addEventListener('click', e => {
-    const c = e.target.dataset.color; if (!c) return;
+    const c = e.target.dataset.color, partir = 'partir' in e.target.dataset; if (!c && !partir) return;
     if (!celda || !celda.isConnected) return toast('Pulsa antes una casilla');
-    dato(celda.dataset.f).color = c; celda.style.background = fondoDia(celda.dataset.f, dato(celda.dataset.f));
+    if (partir) return partirCelda();
+    const d = dato(celda.dataset.f), dos = celda.dataset.p === '2';
+    d[dos ? 'color2' : 'color'] = c; celda.style.background = fondoDia(celda.dataset.f, { texto: dos ? d.texto2 : d.texto, color: c });
     guardar(celda, celda.dataset.f);
   });
   // El mes en curso, rodeado en negro: cada día pone el borde por los lados que dan fuera del mes.
   const mesHoy = h.slice(0,7), otro = (f, n) => isoDe(Date.parse(f) + n * 864e5);
-  A.querySelectorAll('.sem').forEach(sem => sem.querySelectorAll('.dia, .ev').forEach(el => {
+  A.querySelectorAll('.sem > [data-f]').forEach(el => {
     const f = el.dataset.f; if (!f.startsWith(mesHoy)) return;
     const dow = (new Date(f).getUTCDay() + 6) % 7;
     const fuera = n => { const g = otro(f, n); return !g.startsWith(mesHoy) || cursoDe(g) !== cursoDe(f); };
@@ -1315,7 +1332,21 @@ function pintarAgenda(){
     else if (fuera(7)) el.style.setProperty('--b', '2px');
     if (!dow || fuera(-1)) el.style.setProperty('--l', '2px');
     if (dow === 6 || fuera(1)) el.style.setProperty('--r', '2px');
-  }));
+  });
+  function partirCelda(){
+    celda.blur();
+    const f = celda.dataset.f, d = dato(f), vieja = celda.closest('.sem > *');
+    if (d.color2){   // unir: se conservan los dos textos
+      if (!d.texto) d.color = d.color2;
+      d.texto = [d.texto, d.texto2].filter(Boolean).join(' + '); d.texto2 = ''; d.color2 = null;
+    } else { d.texto2 = ''; d.color2 = '808080'; }
+    const caja = document.createElement('div'); caja.innerHTML = htmlEv(f);
+    const nueva = caja.firstChild;
+    if (vieja.classList.contains('mes')){ nueva.classList.add('mes'); ['--b','--l','--r'].forEach(v => nueva.style.setProperty(v, vieja.style.getPropertyValue(v))); }
+    vieja.replaceWith(nueva);
+    celda = nueva.classList.contains('par') ? nueva.lastChild : nueva; celda.focus();
+    guardar(celda, f);
+  }
   arrastrar(A);
   // La semana de hoy, en el centro.
   const marca = A.querySelector('.dia.hoy')?.parentElement;
@@ -1337,6 +1368,13 @@ async function importarAgenda(archivo){
   const en = (r, c) => hoja[XLSX.utils.encode_cell({ r, c })];
   const num = (r, c) => { const v = en(r, c)?.v; return Number.isInteger(v) && v >= 1 && v <= 31 ? v : null; };
   const color = (r, c) => { const s = en(r, c)?.s; return s?.patternType === 'solid' ? s.fgColor?.rgb?.slice(-6) : null; };
+  // Casilla partida: dos filas de evento sin combinar y con contenido distinto.
+  const mitadBaja = (r, c) => {
+    const combinada = (hoja['!merges'] || []).some(m => c >= m.s.c && c <= m.e.c && r + 1 >= m.s.r && r + 1 <= m.e.r);
+    const texto2 = String(en(r + 2, c)?.v ?? '').trim(), color2 = color(r + 2, c);
+    const partida = !combinada && num(r + 2, c) === null && !Number.isInteger(en(r + 2, c)?.v) && texto2;
+    return partida ? { texto2: texto2.replace(/\s+/g, ' ').toUpperCase(), color2: color2 || '808080' } : { texto2: '', color2: null };
+  };
   const conNumeros = [...Array(fin.c + 1).keys()].filter(c => [...Array(fin.r + 1).keys()].some(r => num(r, c)));
   const bloques = [];
   for (let i = 0; i < conNumeros.length; ){
@@ -1361,6 +1399,7 @@ async function importarAgenda(archivo){
       fecha: isoDe(inicioCurso(anio) + (k * 7 + j) * 864e5),
       texto: String(en(r + 1, b.c + j)?.v ?? '').replace(/\s+/g, ' ').trim().toUpperCase(),
       color: color(r + 1, b.c + j) || '808080',
+      ...mitadBaja(r, b.c + j),
       festivo: (color(r, b.c + j) || AZUL_DIA) !== AZUL_DIA,
     })));
   }

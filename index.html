@@ -281,12 +281,14 @@
 .agcab{position:sticky;top:0;z-index:1;justify-self:stretch;text-align:center;font-weight:700;letter-spacing:.04em;color:#fff;background:#1e293b;border-radius:10px;padding:5px 0;margin-bottom:4px}
 .sem{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:21px 80px;border-left:1px solid #64748b}
 .sem>*{box-sizing:border-box;min-width:0;border:solid #64748b;border-width:0 1px 1px 0;color:#0f172a}
-.sem .dia{font:inherit;font-size:13px;font-weight:500;line-height:20px;padding:0;border-radius:0;cursor:pointer}
+.sem .dia{font:inherit;font-size:13px;font-weight:500;line-height:20px;padding:0;border-radius:0;cursor:default;user-select:none}
 .sem .dia.hoy{font-weight:900;font-size:14px}
 .sem>.mes{box-shadow:inset 0 var(--t,0px) #334155,inset 0 calc(-1 * var(--b,0px)) #334155,inset var(--l,0px) 0 #334155,inset calc(-1 * var(--r,0px)) 0 #334155}
 .sem .ev{display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:0 3px;border-radius:0;font-size:13.5px;font-weight:700;line-height:16px;outline:none;cursor:default;overflow-wrap:anywhere;white-space:pre-wrap}
 .sem .ev:focus{box-shadow:inset 0 0 0 3px #2563eb}
 .sem .ev[contenteditable]{cursor:text}
+.sem .ev.sel{box-shadow:inset 0 0 0 100px rgba(37,99,235,.3)}
+.sem .ev.sel:focus{box-shadow:inset 0 0 0 3px #2563eb,inset 0 0 0 100px rgba(37,99,235,.15)}
 .agvacia{margin:auto;text-align:center;color:#475569}
 .agvacia label{display:inline-block;padding:10px 18px;border-radius:10px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer}
 .sem>.par{display:flex;flex-direction:column}
@@ -1243,6 +1245,7 @@ function htmlEv(f){
     return `<div class="ev" tabindex="0" spellcheck="false" data-f="${f}" data-p="${p}" style="background:${fondoDia(f, d)}">${esc(d?.texto || '')}</div>`; };
   return a?.color2 ? `<div class="par" data-f="${f}">${mitad(1)}${mitad(2)}</div>` : mitad(1);
 }
+let agendaCopia = null;   // lo copiado con Ctrl+C
 async function renderAgenda(){
   $('#titulo').textContent = '';
   const filas = await todas('gastos_agenda', 'fecha');
@@ -1306,7 +1309,7 @@ function pintarAgenda(){
     if (!rango || !el.contains(rango.startContainer)){ rango = document.createRange(); rango.selectNodeContents(el); rango.collapse(false); }
     const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rango);
   });
-  A.addEventListener('click', e => {   // pulsar el número marca o quita el festivo
+  A.addEventListener('dblclick', e => {   // pulsar el número marca o quita el festivo
     const b = e.target.closest('.dia'); if (!b) return;
     const d = dato(b.dataset.f); d.festivo = !d.festivo;
     b.style.background = '#' + (d.festivo ? VERDE_DIA : AZUL_DIA);
@@ -1317,7 +1320,8 @@ function pintarAgenda(){
   P.addEventListener('click', e => {
     const c = e.target.dataset.color, partir = 'partir' in e.target.dataset; if (!c && !partir) return;
     if (!celda || !celda.isConnected) return toast('Pulsa antes una casilla');
-    if (partir) return partirCelda();
+    if (partir){ A.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); return partirCelda(); }
+    if (A.querySelector('.sel')) return escribir(cajas().map(x => [x, valor(x.dataset.f).color2 ? { color: c, color2: c } : { color: c }]));
     const d = dato(celda.dataset.f), dos = celda.dataset.p === '2';
     d[dos ? 'color2' : 'color'] = c; celda.style.background = fondoDia(celda.dataset.f, { texto: dos ? d.texto2 : d.texto, color: c });
     guardar(celda, celda.dataset.f);
@@ -1359,6 +1363,63 @@ function pintarAgenda(){
     });
   };
   A.addEventListener('scroll', ponerMes, { passive: true });
+  // Selección como en Excel: arrastrar o Mayús+clic; Ctrl+C copia, Ctrl+V pega, Ctrl+Z deshace el pegado.
+  let ancla = null, fin = null, marcando = false, deshacer = null;
+  const posDe = el => { const caja = el.closest('.sem > *'), i = sems.indexOf(caja.parentElement);
+    return { r: Math.floor(i / n), c: (i % n) * 7 + [...caja.parentElement.children].indexOf(caja) - 7 }; };
+  const cajaEn = (r, c) => sems[r * n + Math.floor(c / 7)]?.children[7 + c % 7];
+  const rango = () => ({ r0: Math.min(ancla.r, fin.r), r1: Math.max(ancla.r, fin.r), c0: Math.min(ancla.c, fin.c), c1: Math.max(ancla.c, fin.c) });
+  const cajas = () => { const g = rango(), out = [];
+    for (let r = g.r0; r <= g.r1; r++) for (let c = g.c0; c <= g.c1; c++){ const x = cajaEn(r, c); if (x) out.push(x); }
+    return out; };
+  const marcar = () => { A.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
+    const cs = cajas(); if (cs.length > 1) cs.forEach(x => (x.matches('.par') ? [...x.children] : [x]).forEach(e => e.classList.add('sel'))); };
+  const repintar = caja => {
+    const t = document.createElement('div'); t.innerHTML = htmlEv(caja.dataset.f);
+    const nueva = t.firstChild;
+    if (caja.classList.contains('mes')){ nueva.classList.add('mes'); ['--t','--r','--b','--l'].forEach(v => nueva.style.setProperty(v, caja.style.getPropertyValue(v))); }
+    caja.replaceWith(nueva); return nueva;
+  };
+  // Aplica valores a varias casillas, repinta y guarda.
+  const escribir = cambios => {
+    document.activeElement?.blur();
+    cambios.forEach(([caja, v]) => { Object.assign(dato(caja.dataset.f), v); const x = repintar(caja); guardar(x.matches('.par') ? x.firstChild : x, x.dataset.f); });
+    marcar();
+    const x = cajaEn(rango().r0, rango().c0); (x.matches('.par') ? x.firstChild : x).focus();
+  };
+  const valor = f => { const { texto = '', color = '808080', texto2 = '', color2 = null } = agenda.get(f) || {}; return { texto, color, texto2, color2 }; };
+  A.addEventListener('mousedown', e => {
+    const el = e.target.closest('.ev'); if (!el || e.button || el.isContentEditable) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.shiftKey && ancla) fin = posDe(el);
+    else { ancla = fin = posDe(el); el.focus(); marcando = true; addEventListener('mouseup', () => marcando = false, { once: true }); }
+    marcar();
+  });
+  A.addEventListener('mouseover', e => { const el = marcando && e.target.closest('.ev'); if (el){ fin = posDe(el); marcar(); } });
+  A.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || !ancla || !e.target.classList.contains('ev') || e.target.isContentEditable) return;
+    const k = e.key.toLowerCase(), g = rango();
+    if (k === 'c'){
+      e.preventDefault();
+      agendaCopia = Array.from({ length: g.r1 - g.r0 + 1 }, (_, i) => Array.from({ length: g.c1 - g.c0 + 1 }, (_, j) => { const x = cajaEn(g.r0 + i, g.c0 + j); return x && valor(x.dataset.f); }));
+      toast('Copiado');
+    } else if (k === 'v' && agendaCopia){
+      e.preventDefault();
+      const alto = agendaCopia.length, ancho = agendaCopia[0].length, uno = alto * ancho === 1;
+      if (!uno){ fin = { r: g.r0 + alto - 1, c: g.c0 + ancho - 1 }; ancla = { r: g.r0, c: g.c0 }; }
+      const h = rango(), cambios = [];
+      for (let r = h.r0; r <= h.r1; r++) for (let c = h.c0; c <= h.c1; c++){
+        const x = cajaEn(r, c), v = uno ? agendaCopia[0][0] : agendaCopia[r - h.r0][c - h.c0];
+        if (x && v) cambios.push([x, v]);
+      }
+      deshacer = cambios.map(([x]) => [x.dataset.f, valor(x.dataset.f)]);
+      escribir(cambios);
+    } else if (k === 'z' && deshacer){
+      e.preventDefault();
+      escribir(deshacer.map(([f, v]) => [A.querySelector(`.sem > :not(.dia)[data-f="${f}"]`), v]));
+      deshacer = null;
+    }
+  });
   arrastrar(A);
   // La semana de hoy, en el centro.
   const marca = A.querySelector('.dia.hoy')?.parentElement;

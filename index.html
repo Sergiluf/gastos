@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
   // En el móvil la app es solo la agenda.
-  if (matchMedia('(max-width:700px)').matches){
+  if (matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)').matches){
     document.title = 'Agenda'; document.querySelector('link[rel=manifest]').href = 'agenda.webmanifest';
     document.head.insertAdjacentHTML('beforeend', '<meta name="apple-mobile-web-app-title" content="Agenda">');
   }
@@ -142,16 +142,21 @@
   body.ancha .wrap{max-width:none}
   body.ancha .tabbar{padding-left:0;padding-right:0}
   /* Móvil: solo la agenda, a pantalla completa (cinco semanas a la vista). */
-  @media (max-width:700px){
+  @media (max-width:700px), (pointer:coarse) and (max-height:500px){
     body .tabbar{display:none}
     body.ancha .wrap{padding:0}
     body #vAgenda{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px 0 0;gap:4px}
     #vAgenda .ag{overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
     #vAgenda .agcab{border-radius:0;margin-bottom:0}
     #vAgenda .aggrid{grid-template-columns:repeat(var(--anios),100vw);gap:0 8px;padding:0}
-    #vAgenda .sem{grid-template-rows:20px calc((100dvh - 114px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 5 - 20px)}
+    #vAgenda .sem{grid-template-rows:20px calc((100dvh - 54px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 5 - 20px)}
     #vAgenda .sem .ev{font-size:11px;line-height:1.2;padding:0 1px;overflow-wrap:normal}
-    .paleta{gap:4px}
+    #vAgenda .paleta{display:none}
+    #vAgenda .aggrid{pointer-events:none}   /* en el móvil solo se mira */
+  }
+  /* El móvil, solo en vertical (en iPhone no se puede bloquear el giro: se tapa). */
+  @media (orientation:landscape) and (pointer:coarse) and (max-height:500px){
+    body::after{content:'Gira el móvil';position:fixed;inset:0;z-index:99;background:#fff;display:grid;place-items:center;font-weight:700}
   }
   .fijo b{font-weight:inherit}
   .filas{border-top:2px solid #9db2de;margin-top:-1px}
@@ -547,7 +552,7 @@ document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => { sta
 $('#prevA').onclick = () => { state.anio--; render(); };
 $('#nextA').onclick = () => { state.anio++; render(); };
 function render(){
-  if (matchMedia('(max-width:700px)').matches) state.vista = 'Agenda';
+  if (matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)').matches) state.vista = 'Agenda';
   ['Mes','Fijos','Resumen','Ahorro','Hist','Agenda','Mas'].forEach(v => $('#v'+v).classList.toggle('hidden', v !== state.vista));
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.v === state.vista));
   document.body.classList.toggle('ancha', ['Mes','Agenda','Ahorro','Hist'].includes(state.vista));
@@ -1317,7 +1322,7 @@ const inicioCurso = y => { const t = Date.UTC(y, 8, 1); return t - (new Date(t).
 const cursoDe = f => { let y = +f.slice(0,4) + 1; while (isoDe(inicioCurso(y)) > f) y--; return y; };
 
 // La casilla de un día, entera o partida en dos (partida = tiene color2).
-const movil = () => matchMedia('(max-width:700px)').matches;
+const movil = () => matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)').matches;
 // En el móvil se encoge la letra hasta que quepa la palabra más larga.
 let regla;
 function letra(texto){

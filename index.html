@@ -1220,7 +1220,9 @@ const COLORES = [['808080','Vacío'], ['99CCFF','Vacaciones'], ['FFE699','Planes
   ['996633','Salir de noche'], ['CD7F31','REM'], ['F1A983','Familia'], ['3C78D8','Cumpleaños'], ['305496','Cumpleaños (oscuro)'], ['FF99FF','Larios'],
   ['D76DCC','Bodas'], ['F5AE45','Deporte'], ['AA6EF5','Fútbol'], ['00B0F0','Blue Sea'], ['D9D9D9','Médico'], ['8ED973','Trabajo'], ['F4B084','Estudios']];
 const AZUL_DIA = '6699CC', VERDE_DIA = '8ED973';
-const fondo = c => '#' + (!c || c === '808080' ? 'E2E8F0' : c);   // el gris de vacío del Excel se pinta más suave
+const fondo = c => '#' + (!c || c === '808080' ? 'E2E8F0' : c);
+// Un día ya pasado, sin texto y sin color propio, va en gris más oscuro.
+const fondoDia = (f, a) => f < hoy() && !a?.texto && (!a?.color || a.color === '808080') ? '#9CA3AF' : fondo(a?.color);   // el gris de vacío del Excel se pinta más suave
 let agenda = null;   // fecha -> {texto, color, festivo}
 const isoDe = t => new Date(t).toISOString().slice(0,10);
 // El curso empieza el lunes de la semana del 1 de septiembre.
@@ -1250,7 +1252,7 @@ function pintarAgenda(){
     if (t0 >= inicioCurso(y + 1)){ html += '<div></div>'; continue; }
     const dias = Array.from({ length: 7 }, (_, i) => isoDe(t0 + i * 864e5));
     html += `<div class="sem">${dias.map(f => `<button class="dia${f === h ? ' hoy' : ''}" data-f="${f}" style="background:#${agenda.get(f)?.festivo ? VERDE_DIA : AZUL_DIA}">${+f.slice(8)}</button>`).join('')}${
-      dias.map(f => { const a = agenda.get(f); return `<div class="ev" contenteditable="plaintext-only" spellcheck="false" data-f="${f}" style="background:${fondo(a?.color)}">${esc(a?.texto || '')}</div>`; }).join('')}</div>`;
+      dias.map(f => { const a = agenda.get(f); return `<div class="ev" contenteditable="plaintext-only" spellcheck="false" data-f="${f}" style="background:${fondoDia(f, a)}">${esc(a?.texto || '')}</div>`; }).join('')}</div>`;
   }
   V.innerHTML = `<div class="paleta">${COLORES.map(([c, n]) => `<button data-color="${c}" title="${n}" aria-label="${n}" style="background:${fondo(c)}"></button>`).join('')}</div>
     <div class="ag"><div class="aggrid" style="--anios:${anios.length}">${html}</div></div>`;
@@ -1270,11 +1272,12 @@ function pintarAgenda(){
     const el = e.target; if (!el.classList.contains('ev')) return;
     const texto = el.textContent.replace(/\s+/g, ' ').trim().toUpperCase(), d = dato(el.dataset.f);
     el.textContent = texto;
+    el.style.background = fondoDia(el.dataset.f, { ...d, texto });
     if (texto === d.texto) return;
     d.texto = texto;
     // Un evento ya conocido escrito en una casilla vacía coge su color.
     const igual = texto && d.color === '808080' && [...agenda.values()].find(a => a !== d && a.texto === texto && a.color !== '808080');
-    if (igual){ d.color = igual.color; el.style.background = fondo(d.color); }
+    if (igual){ d.color = igual.color; el.style.background = fondoDia(el.dataset.f, d); }
     guardar(el, el.dataset.f);
   });
   A.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('ev')){ e.preventDefault(); e.target.blur(); } });
@@ -1289,7 +1292,7 @@ function pintarAgenda(){
   P.addEventListener('click', e => {
     const c = e.target.dataset.color; if (!c) return;
     if (!celda || !celda.isConnected) return toast('Pulsa antes una casilla');
-    dato(celda.dataset.f).color = c; celda.style.background = fondo(c);
+    dato(celda.dataset.f).color = c; celda.style.background = fondoDia(celda.dataset.f, dato(celda.dataset.f));
     guardar(celda, celda.dataset.f);
   });
   // El mes en curso, rodeado en negro: cada día pone el borde por los lados que dan fuera del mes.

@@ -1260,7 +1260,7 @@ function pintarAgenda(){
   const h = hoy(), fechas = [...agenda.keys()].sort();
   const desde = Math.min(cursoDe(fechas[0]), cursoDe(h)), hasta = Math.max(cursoDe(fechas[fechas.length - 1]), cursoDe(h) + 1);
   const anios = Array.from({ length: hasta - desde + 1 }, (_, i) => desde + i);
-  let html = anios.map(y => `<div class="agcab">${y} – ${y + 1}</div>`).join('');
+  let html = anios.map(y => `<div class="agcab">${y} – ${y + 1}<span></span></div>`).join('');
   for (let k = 0; k < 53; k++) for (const y of anios){
     const t0 = inicioCurso(y) + k * 7 * 864e5;
     if (t0 >= inicioCurso(y + 1)){ html += '<div></div>'; continue; }
@@ -1348,6 +1348,17 @@ function pintarAgenda(){
     celda = nueva.classList.contains('par') ? nueva.lastChild : nueva; celda.focus();
     guardar(celda, f);
   }
+  // El encabezado dice el mes de la semana que queda arriba (el de su jueves).
+  const cabs = [...A.querySelectorAll('.agcab')], sems = [...A.querySelectorAll('.sem')], n = cabs.length;
+  const ponerMes = () => {
+    const tope = cabs[0].getBoundingClientRect().bottom + 50;
+    cabs.forEach((cab, k) => {
+      let i = k; while (i + n < sems.length && sems[i].getBoundingClientRect().bottom < tope) i += n;
+      const f = sems[i].querySelectorAll('.dia')[3].dataset.f;
+      cab.lastChild.textContent = ' · ' + MESES[+f.slice(5,7) - 1].toUpperCase();
+    });
+  };
+  A.addEventListener('scroll', ponerMes, { passive: true });
   arrastrar(A);
   // La semana de hoy, en el centro.
   const marca = A.querySelector('.dia.hoy')?.parentElement;
@@ -1356,6 +1367,7 @@ function pintarAgenda(){
     A.scrollLeft += m.left - a.left - (a.width - m.width) / 2;
     A.scrollTop += m.top - a.top - (a.height - m.height) / 2;
   }
+  ponerMes();
 }
 // Lee las celdas y colores del Excel. Cada bloque de 7 columnas es un curso; su año se deduce de los números de día.
 let sheetjs = null;

@@ -154,8 +154,8 @@
     #vAgenda .agcab{border-radius:0;margin-bottom:0}
     #vAgenda .aggrid{grid-template-columns:repeat(var(--anios),100vw);gap:0 8px;padding:0}
     #vAgenda .sem{grid-template-rows:17px 49px}
-    #vAgenda .sem .dia{font-size:7px;line-height:16px}
-    #vAgenda .sem .dia.hoy{font-size:7px}
+    #vAgenda .sem .dia{font-size:8px;line-height:16px}
+    #vAgenda .sem .dia.hoy{font-size:8px}
     #vAgenda .sem .ev{font-size:7px;line-height:9px;padding:0 1px;overflow-wrap:anywhere}
     #vAgenda .dia{pointer-events:none}
     body #vAgenda .sem .ev{outline:none;-webkit-tap-highlight-color:transparent}   /* sin recuadro al tocar */
@@ -1576,7 +1576,7 @@ function pintarAgenda(){
   A.addEventListener('focusout', e => {
     const el = e.target; if (!el.classList.contains('ev')) return;
     el.removeAttribute('contenteditable');
-    const texto = el.innerText.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').trim().toUpperCase(), d = dato(el.dataset.f);
+    const texto = el.innerText.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').trim().toUpperCase().replace(/(CUMPLE(AÑOS)?) +/g, '$1\n'), d = dato(el.dataset.f);
     el.textContent = texto;
     if (!d.color2 && el.dataset.p === '2') return;
     const [kt, kc] = el.dataset.p === '2' ? ['texto2', 'color2'] : ['texto', 'color'];

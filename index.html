@@ -160,6 +160,8 @@
     #vAgenda .sem .ev{font-size:7px;line-height:9px;padding:0 1px;overflow-wrap:anywhere}
     #vAgenda .paleta{display:none}
     #vAgenda .dia{pointer-events:none}
+    body #vAgenda .sem .ev:not([contenteditable]){box-shadow:none}   /* sin recuadro al tocar */
+    #vAgenda .sem>.actual{outline:2px solid #e11d48aa;outline-offset:-3px}
     #vAgenda .sem .ev{touch-action:manipulation}
     #vAgenda .sem .ev[contenteditable]{user-select:text;-webkit-user-select:text}
   }
@@ -1335,8 +1337,8 @@ const movil = () => matchMedia('(max-width:700px), (pointer:coarse) and (max-hei
 function htmlEv(f){
   const a = agenda.get(f);
   const mitad = p => { const d = p === 2 ? { texto: a.texto2, color: a.color2 } : a;
-    return `<div class="ev" tabindex="0" spellcheck="false" data-f="${f}" data-p="${p}" style="background:${fondoDia(f, d)}">${esc(d?.texto || '')}</div>`; };
-  return a?.color2 ? `<div class="par" data-f="${f}">${mitad(1)}${mitad(2)}</div>` : mitad(1);
+    return `<div class="ev${f === hoy() && !a?.color2 ? ' actual' : ''}" tabindex="0" spellcheck="false" data-f="${f}" data-p="${p}" style="background:${fondoDia(f, d)}">${esc(d?.texto || '')}</div>`; };
+  return a?.color2 ? `<div class="par${f === hoy() ? ' actual' : ''}" data-f="${f}">${mitad(1)}${mitad(2)}</div>` : mitad(1);
 }
 let agendaCopia = null;   // lo copiado con Ctrl+C
 // Festivos nacionales y de la Región de Murcia (sin los locales).

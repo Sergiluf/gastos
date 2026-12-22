@@ -6,12 +6,13 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Gastos</title>
+<title>Mi panel</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script>
   // En el móvil la app es solo la agenda.
   if (matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)').matches){
-    document.title = 'Agenda'; document.querySelector('link[rel=manifest]').href = 'agenda.webmanifest';
+    document.title = 'Agenda'; document.querySelector('meta[name=viewport]').content += ',maximum-scale=1';   // que el iPhone no amplíe al editar
+     document.querySelector('link[rel=manifest]').href = 'agenda.webmanifest';
     document.head.insertAdjacentHTML('beforeend', '<meta name="apple-mobile-web-app-title" content="Agenda">');
   }
 </script>
@@ -150,14 +151,16 @@
     #vAgenda .agcab{border-radius:0;margin-bottom:0}
     #vAgenda .aggrid{grid-template-columns:repeat(var(--anios),100vw);gap:0 8px;padding:0}
     #vAgenda .sem{grid-template-rows:17px calc(100vw / 7 + 14px)}
-    #vAgenda .sem .dia{font-size:12px;line-height:16px}
-    #vAgenda .sem .dia.hoy{font-size:13px}
+    #vAgenda .sem .dia{font-size:11px;line-height:16px}
+    #vAgenda .sem .dia.hoy{font-size:12px}
     #vAgenda .sem .ev{font-size:7px;line-height:9px;padding:0 1px;overflow-wrap:anywhere}
     #vAgenda .paleta{display:none}
-    #vAgenda .aggrid{pointer-events:none}   /* en el móvil solo se mira */
+    #vAgenda .dia{pointer-events:none}
+    #vAgenda .sem .ev{touch-action:manipulation}
+    #vAgenda .sem .ev[contenteditable]{user-select:text;-webkit-user-select:text}
   }
   /* El móvil, solo en vertical (en iPhone no se puede bloquear el giro: se tapa). */
-  @media (orientation:landscape) and (pointer:coarse) and (max-height:500px){
+  @media (min-aspect-ratio:13/9) and (pointer:coarse) and (max-height:500px){   /* con el teclado abierto no salta */
     body::after{content:'Gira el móvil';position:fixed;inset:0;z-index:99;background:#fff;display:grid;place-items:center;font-weight:700}
   }
   .fijo b{font-weight:inherit}
@@ -341,7 +344,7 @@
 <!-- LOGIN -->
 <section id="login" class="hidden">
   <form id="loginForm" autocomplete="on">
-    <h1>💶 Gastos</h1>
+    <h1>Mi panel</h1>
     <label class="field"><span>Correo</span><input class="in" id="email" type="email" required autocomplete="username"></label>
     <label class="field"><span>Contraseña</span><input class="in" id="pass" type="password" required minlength="6" autocomplete="current-password"></label>
     <div class="msg" id="loginMsg"></div>
@@ -1419,12 +1422,21 @@ function pintarAgenda(){
   });
   A.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.classList.contains('ev') || e.shiftKey) return;   // Mayús+Enter o Alt+Enter: salto de línea
     e.preventDefault(); if (e.altKey) document.execCommand('insertLineBreak'); else e.target.blur(); });
-  A.addEventListener('dblclick', e => {   // un clic selecciona; dos, editan con el cursor donde se pulsa
+  const editar = e => {   // un clic selecciona; dos, editan con el cursor donde se pulsa
     const el = e.target.closest('.ev'); if (!el || el.isContentEditable) return;
+    if (movil()) el.blur();   // el teclado del móvil solo sale si el foco llega ya editable
     el.contentEditable = 'plaintext-only'; el.focus();
     let rango = document.caretRangeFromPoint?.(e.clientX, e.clientY);
     if (!rango || !el.contains(rango.startContainer)){ rango = document.createRange(); rango.selectNodeContents(el); rango.collapse(false); }
     const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rango);
+  };
+  A.addEventListener('dblclick', editar);
+  let toque = null;   // en el móvil, el doble toque no siempre llega como dblclick
+  A.addEventListener('click', e => {
+    if (!movil()) return;
+    const el = e.target.closest('.ev'), doble = el && toque?.el === el && e.timeStamp - toque.t < 500;
+    toque = el && { el, t: e.timeStamp };
+    if (doble) editar(e);
   });
   A.addEventListener('dblclick', e => {   // pulsar el número marca o quita el festivo
     const b = e.target.closest('.dia'); if (!b) return;

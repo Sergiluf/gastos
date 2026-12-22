@@ -1,6 +1,6 @@
 {
-  "name": "Gastos",
-  "short_name": "Gastos",
+  "name": "Mi panel",
+  "short_name": "Mi panel",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

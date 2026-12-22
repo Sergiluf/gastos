@@ -149,7 +149,7 @@
     #vAgenda .ag{overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
     #vAgenda .agcab{border-radius:0;margin-bottom:0}
     #vAgenda .aggrid{grid-template-columns:repeat(var(--anios),100vw);gap:0 8px;padding:0}
-    #vAgenda .sem{grid-template-rows:20px calc((100dvh - 54px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 5 - 20px)}
+    #vAgenda .sem{grid-template-rows:20px calc(100vw / 7 + 4px)}
     #vAgenda .sem .ev{font-size:11px;line-height:1.2;padding:0 1px;overflow-wrap:normal}
     #vAgenda .paleta{display:none}
     #vAgenda .aggrid{pointer-events:none}   /* en el móvil solo se mira */
@@ -1323,13 +1323,28 @@ const cursoDe = f => { let y = +f.slice(0,4) + 1; while (isoDe(inicioCurso(y)) >
 
 // La casilla de un día, entera o partida en dos (partida = tiene color2).
 const movil = () => matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)').matches;
-// En el móvil se encoge la letra hasta que quepa la palabra más larga.
+// En el móvil se encoge la letra hasta que el texto quepa sin cortar palabras, a lo ancho y a lo alto.
 let regla;
 function letra(texto){
   if (!movil() || !texto) return '';
   (regla ||= document.createElement('canvas').getContext('2d')).font = '700 11px Inter, system-ui, sans-serif';
-  const hueco = innerWidth / 7 - 4, ancho = Math.max(...texto.split(/\s+/).map(w => regla.measureText(w).width));
-  return ancho > hueco ? `font-size:${Math.max(6, 11 * hueco / ancho).toFixed(1)}px;` : '';
+  const ancho = w => regla.measureText(w).width, hueco = innerWidth / 7 - 4, alto = innerWidth / 7 + 2;
+  let t = 11;
+  for (; t > 6; t -= .25){
+    const cabe = hueco * 11 / t;
+    let lineas = 0, ok = true;
+    for (const l of texto.split('\n')){
+      let actual = '';
+      for (const w of l.split(/\s+/)){
+        if (ancho(w) > cabe) ok = false;
+        const junta = actual ? actual + ' ' + w : w;
+        if (actual && ancho(junta) > cabe){ lineas++; actual = w; } else actual = junta;
+      }
+      lineas++;
+    }
+    if (ok && lineas * t * 1.2 <= alto) break;
+  }
+  return t < 11 ? `font-size:${t}px;` : '';
 }
 function htmlEv(f){
   const a = agenda.get(f);

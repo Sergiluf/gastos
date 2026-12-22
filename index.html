@@ -1013,11 +1013,10 @@ function pintarAhorro(){
     const x = ah.ap.find(a => a.lista === id && a.orden === i);
     return `<div data-l="${id}" data-o="${i}"><input class="ac" autocomplete="off" aria-label="Concepto" value="${esc(x?.concepto || '')}"><input class="ai" inputmode="decimal" autocomplete="off" aria-label="Importe" value="${x && Number(x.importe) ? num0(x.importe) : x?.concepto ? '0' : ''}"></div>`;
   }).join('')}</section></div>`;
-  const nom = ah.ap.find(a => a.lista === 'nomina');
   $('#vAhorro').innerHTML = `<div class="ah">
     <div><div class="at"><div class="ar cab"><span></span><b>Dinero</b><span></span><b>Prepago</b><span></span><b>Dinero</b><span></span><b>Prepago</b><span></span><b>Total</b></div>${filas}</div>
       <div class="as"><span>Banco</span><span>Nómina</span><span>Prepago</span><span>Total</span>
-        <b class="sBanco"></b><input class="sNom" inputmode="decimal" autocomplete="off" aria-label="Nómina" value="${nom && Number(nom.importe) ? num0(nom.importe) : ''}"><b class="sPre"></b><b class="sTot tot"></b></div></div>
+        <b class="sBanco"></b><input class="sNom" inputmode="decimal" autocomplete="off" aria-label="Nómina" value=""><b class="sPre"></b><b class="sTot tot"></b></div></div>
     <div><div class="anav"><button type="button" data-paso="-1" title="Mes anterior">‹</button><b>${MESES[m-1]} ${y}</b><button type="button" data-paso="1" title="Mes siguiente">›</button></div>
       <div class="agraf"></div>
       <div class="als">${lista('prepago','Prepago')}</div>
@@ -1027,7 +1026,7 @@ function pintarAhorro(){
   A.addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.f) encolar(t.closest('.ar'), () => guardarSaldo(t));
-    else if (t.classList.contains('sNom')) encolar(t, () => guardarApartado('nomina', 0, 'NOMINA', t));
+    else if (t.classList.contains('sNom')) encolar(t, () => guardarApartado('nomina', +state.mesAhorro.replace('-', ''), 'NOMINA', t));
     else { const f = t.closest('[data-l]'); encolar(f, () => guardarApartado(f.dataset.l, +f.dataset.o, f.querySelector('.ac').value.trim(), f.querySelector('.ai'))); }
   });
   // Pulsar el día pone o quita la negrita de toda la fila.
@@ -1058,6 +1057,17 @@ async function ponerSaldo(fecha, cambios){
   if (error) throw error;
   ah.saldos[fecha] = { ...antes, ...f };
 }
+// Nómina de cada mes (se guarda por mes); si no se ha tocado, la de siempre.
+const NOMINA = 1532;
+const nominaDe = m => Number(ah.ap.find(a => a.lista === 'nomina' && a.orden === +m.replace('-', ''))?.importe ?? NOMINA);
+// Un prepago nuevo vale también para los días siguientes del mismo mes.
+async function arrastrarPrepago(desde, prepago){
+  for (const f of Object.keys(ah.saldos).filter(f => f > desde && f.slice(0,7) === desde.slice(0,7)).sort()){
+    if (Number(ah.saldos[f].prepago) === prepago) continue;
+    await ponerSaldo(f, { prepago });
+    document.querySelectorAll(`#vAhorro input[data-f="${f}"][data-k="prepago"]`).forEach(i => i.value = num0(prepago));
+  }
+}
 async function guardarSaldo(inp){
   const { f: fecha, k } = inp.dataset, v = numIn(inp.value);
   if (v === undefined){ inp.value = num0(ah.saldos[fecha]?.[k]); return toast(MAL); }
@@ -1070,6 +1080,7 @@ async function guardarSaldo(inp){
     if (error) throw error;
     delete ah.saldos[fecha];
   } else await ponerSaldo(fecha, cambios);
+  if (k === 'prepago' && v != null) await arrastrarPrepago(fecha, v);
   document.querySelectorAll(`#vAhorro input[data-f="${fecha}"]`).forEach(i => i.value = num0(ah.saldos[fecha]?.[i.dataset.k]));
   inp.closest('.ar').classList.remove('err'); totalesAhorro();
 }
@@ -1130,6 +1141,7 @@ function arrastreAhorro(A){
         await ponerSaldo(fecha, cambios);
         at.querySelectorAll(`input[data-f="${fecha}"]:not(:disabled)`).forEach(x => x.value = num0(ah.saldos[fecha][x.dataset.k]));
       }
+      if (k === 'prepago') await arrastrarPrepago(celda(fin, k).dataset.f, Number(ah.saldos[celda(fin, k).dataset.f].prepago));
       totalesAhorro();
     });
   }
@@ -1146,6 +1158,7 @@ async function guardarApartado(lista, orden, concepto, inp){
     await ponerSaldo(hoy(), { prepago: prepagoDia() });
     document.querySelectorAll(`#vAhorro input[data-f="${hoy()}"][data-k="prepago"]`).forEach(i => i.value = num0(ah.saldos[hoy()].prepago));
   }
+  if (lista === 'prepago') await arrastrarPrepago(hoy(), prepagoDia());
   totalesAhorro();
 }
 // Survival no suma en la tabla diaria hasta el 1 de enero de 2027 (sí en el total de abajo).
@@ -1153,10 +1166,9 @@ const prepagoDia = () => sumaLista('prepago') - (hoy() < '2027-01-01' ? ah.ap.fi
 const sumaLista = id => ah.ap.filter(a => a.lista === id).reduce((t,a) => t + Number(a.importe), 0);
 function totalesAhorro(){
   const pts = [], mes = state.mesAhorro, actual = hoy().slice(0,7);
-  const nomina = Number(ah.ap.find(a => a.lista === 'nomina')?.importe || 0);
   // Día 1 estimado (no se guarda): con el último día del mes anterior relleno, lo que había más la nómina.
   const ayer = isoDe(Date.parse(mes + '-01') - 864e5), ante = ah.saldos[ayer];
-  const est = mes >= actual && ante && !ah.saldos[mes + '-01'] ? { f: mes + '-01', dinero: Number(ante.dinero) + nomina, prepago: Number(ante.prepago) } : null;
+  const est = mes >= actual && ante && !ah.saldos[mes + '-01'] ? { f: mes + '-01', dinero: Number(ante.dinero) + nominaDe(ayer.slice(0,7)), prepago: Number(ante.prepago) } : null;
   document.querySelectorAll('#vAhorro .ar[data-d]').forEach(row => {
     const i = row.querySelectorAll('input'), esEst = est?.f === i[0].dataset.f;
     const a = esEst ? est : ah.saldos[i[0].dataset.f], b = ah.saldos[i[2].dataset.f];   // si el mes anterior es más corto, repite su último día
@@ -1166,14 +1178,14 @@ function totalesAhorro(){
     row.querySelector('b').textContent = v == null ? '' : num0(v);
     if (v != null) pts.push({ d: +row.dataset.d, v });
   });
-  // El recuadro de abajo es el del mes que se está viendo; la nómina pendiente solo cuenta en el mes en curso.
+  // El recuadro de abajo es el del mes que se está viendo; cada mes con su nómina.
   const ult = Object.keys(ah.saldos).filter(f => mes === actual ? f.slice(0,7) <= mes : f.slice(0,7) === mes).sort().pop();
   const x = ult ? ah.saldos[ult] : est;
-  const banco = x ? Number(x.dinero) : 0, nom = mes === actual ? nomina : 0;
+  const banco = x ? Number(x.dinero) : 0, nom = nominaDe(mes);
   const pre = mes === actual ? sumaLista('prepago') : Number(x?.prepago || 0);
   $('#vAhorro .sBanco').textContent = num0(banco); $('#vAhorro .sPre').textContent = num0(pre);
-  const sNom = $('#vAhorro .sNom'); sNom.disabled = mes !== actual;
-  if (document.activeElement !== sNom) sNom.value = mes === actual && nom ? num0(nom) : '';
+  const sNom = $('#vAhorro .sNom');
+  if (document.activeElement !== sNom) sNom.value = nom ? num0(nom) : '';
   $('#vAhorro .sTot').textContent = num0(banco + nom + pre);
   graficaDias(pts, document.querySelectorAll('#vAhorro .ar[data-d]').length);
 }

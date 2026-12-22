@@ -1,6 +1,6 @@
 // Red primero; si no hay conexión, usa la copia guardada de la app.
-const CACHE = 'gastos-v3';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./','index.html','manifest.webmanifest','agenda.webmanifest','panel.svg']))); });
+const CACHE = 'gastos-v4';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./','index.html','manifest.webmanifest','agenda.webmanifest','panel.svg','agenda.svg','agenda-180.png','agenda-192.png']))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

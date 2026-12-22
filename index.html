@@ -13,6 +13,10 @@
   if (matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)').matches){
     document.title = 'Agenda'; document.querySelector('meta[name=viewport]').content += ',maximum-scale=1';   // que el iPhone no amplíe al editar
      document.querySelector('link[rel=manifest]').href = 'agenda.webmanifest';
+    addEventListener('DOMContentLoaded', () => {
+      document.querySelector('link[rel=icon]').href = 'agenda.svg';
+      document.querySelector('link[rel=apple-touch-icon]').href = 'agenda-180.png';
+    });
     document.head.insertAdjacentHTML('beforeend', '<meta name="apple-mobile-web-app-title" content="Agenda">');
   }
 </script>

@@ -330,11 +330,10 @@
 .sem .dia.hoy{font-weight:900;font-size:15px}
 .sem>.mes{box-shadow:inset 0 var(--t,0px) #334155,inset 0 calc(-1 * var(--b,0px)) #334155,inset var(--l,0px) 0 #334155,inset calc(-1 * var(--r,0px)) 0 #334155}
 .sem .ev{display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:0 3px;border-radius:0;font-size:14.5px;font-weight:700;line-height:17px;outline:none;cursor:cell;overflow-wrap:anywhere;white-space:pre-wrap}
-.sem .ev:focus{box-shadow:inset 0 0 0 2px #33415599}
+.sem .ev:focus{outline:2px solid #1e293b;outline-offset:-2px}
 .sem .ev[contenteditable]{cursor:text}
 .sem .ev{scroll-margin:52px 8px 8px}
-.sem .ev.sel{box-shadow:inset 0 0 0 100px #0f172a1f}
-.sem .ev.sel:focus{box-shadow:inset 0 0 0 2px #33415599,inset 0 0 0 100px #0f172a1f}
+.sem .ev.sel{background-image:linear-gradient(#0f172a26,#0f172a26)!important}
 .agvacia{margin:auto;text-align:center;color:#475569}
 .agvacia label{display:inline-block;padding:10px 18px;border-radius:10px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer}
 .sem>.par{display:flex;flex-direction:column}

@@ -1485,12 +1485,12 @@ function pintarAgenda(){
     celda = nueva.classList.contains('par') ? nueva.lastChild : nueva; celda.focus();
     guardar(celda, f);
   }
-  // El encabezado dice el mes de la semana que queda arriba (el de su jueves).
+  // El encabezado dice el mes de la semana que queda en el centro de la pantalla (el de su jueves).
   const cabs = [...A.querySelectorAll('.agcab')], sems = [...A.querySelectorAll('.sem')], n = cabs.length;
   const ponerMes = () => {
-    const tope = cabs[0].getBoundingClientRect().bottom + 50;
+    const caja = A.getBoundingClientRect(), centro = (cabs[0].getBoundingClientRect().bottom + caja.bottom) / 2;
     cabs.forEach((cab, k) => {
-      let i = k; while (i + n < sems.length && sems[i].getBoundingClientRect().bottom < tope) i += n;
+      let i = k; while (i + n < sems.length && sems[i].getBoundingClientRect().bottom < centro) i += n;
       const f = sems[i].querySelectorAll('.dia')[3].dataset.f;
       const c = cursoDe(f); cab.firstChild.textContent = `${c} – ${c + 1}`;
       cab.lastChild.textContent = ' · ' + MESES[+f.slice(5,7) - 1].toUpperCase();

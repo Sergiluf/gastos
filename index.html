@@ -1246,11 +1246,39 @@ function htmlEv(f){
   return a?.color2 ? `<div class="par" data-f="${f}">${mitad(1)}${mitad(2)}</div>` : mitad(1);
 }
 let agendaCopia = null;   // lo copiado con Ctrl+C
+// Festivos nacionales y de la Región de Murcia (sin los locales).
+function festivosDe(y){
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((8 * b + 13) / 25) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+  const pascua = Date.UTC(y, Math.floor(n / 31) - 1, n % 31 + 1);
+  return [['01-01','AÑO NUEVO'], ['01-06','DÍA DE REYES'], ['03-19','SAN JOSÉ'], ['05-01','DÍA DEL TRABAJADOR'], ['06-09','DÍA DE LA REGIÓN'],
+    ['08-15','ASUNCIÓN'], ['10-12','FIESTA NACIONAL'], ['11-01','TODOS LOS SANTOS'], ['12-06','CONSTITUCIÓN ESPAÑOLA'], ['12-08','INMACULADA CONCEPCIÓN'], ['12-25','NAVIDAD']]
+    .map(([d, t]) => [y + '-' + d, t])
+    .concat([[isoDe(pascua - 3 * 864e5), 'JUEVES SANTO'], [isoDe(pascua - 2 * 864e5), 'VIERNES SANTO']]);
+}
+// Al pasar un mes, se rellenan los festivos de ese mes del año siguiente (una sola vez cada mes).
+async function ponerFestivos(){
+  const y = +hoy().slice(0,4), mes = hoy().slice(5,7);
+  const desde = hoy().slice(0,7), hasta = (y + 1) + '-' + mes;   // ventana: 12 meses desde el actual
+  const { data, error } = await sb.from('gastos_notas').select('texto').eq('anio', 0).eq('orden', 0);
+  if (error) return;
+  const hecho = data[0]?.texto || desde;
+  if (hecho >= hasta) return;
+  const filas = [...festivosDe(y), ...festivosDe(y + 1)].filter(([f]) => f.slice(0,7) >= hecho && f.slice(0,7) < hasta).map(([fecha, nombre]) => {
+    const a = agenda.get(fecha) || { fecha, texto: '', color: '808080', festivo: false, texto2: '', color2: null };
+    const v = { fecha, texto: a.texto || nombre, color: a.texto ? a.color : 'FFC000', texto2: a.texto2 || '', color2: a.color2 || null,
+      festivo: a.festivo || new Date(fecha).getUTCDay() % 6 !== 0 };
+    agenda.set(fecha, v); return v;
+  });
+  if (filas.length && (await sb.from('gastos_agenda').upsert(filas, { onConflict: 'user_id,fecha' })).error) return toast('No se han podido guardar los festivos');
+  await sb.from('gastos_notas').upsert({ anio: 0, orden: 0, texto: hasta }, { onConflict: 'user_id,anio,orden' });
+}
 async function renderAgenda(){
   $('#titulo').textContent = '';
   const filas = await todas('gastos_agenda', 'fecha');
   if (state.vista !== 'Agenda') return;
   agenda = new Map(filas.map(f => [f.fecha, f]));
+  if (agenda.size) await ponerFestivos();
   pintarAgenda();
 }
 function pintarAgenda(){

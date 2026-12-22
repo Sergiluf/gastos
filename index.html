@@ -128,6 +128,8 @@
   .hoja .fg>*{height:100%;line-height:var(--rh)}
   .hoja .fg>*+*,.hoja .fila>*+*{border-left:1px solid var(--line)}
   .fijo.cero b{color:var(--mut)}
+  .hoja .fg input.ayuda{width:100%;border-width:0 0 0 1px;border-style:solid;border-color:var(--line);border-radius:0;background:transparent;font:inherit;outline:none}
+  .hoja .fg input.ayuda:focus{background:#eaf1ff}
   .fijo b{font-weight:inherit}
   .filas{border-top:2px solid #9db2de;margin-top:-1px}
   .fila input{width:100%;height:100%;border:0 solid var(--line);background:transparent;outline:none;border-radius:0}
@@ -445,12 +447,15 @@ function datosMes(d, mes){
   const excel = mes <= ULT_EXCEL, todos = d.mov.filter(m => m.fecha.startsWith(mes));
   const esGrupo = m => excel && GRUPOS.includes(m.concepto.toUpperCase());
   const calc = mes >= CUOTA_DESDE && !!d.fijos.length;   // GASTOS calculado en vivo
-  const fijos = excel ? todos.filter(m => esGrupo(m) && !(calc && m.concepto.toUpperCase() === 'GASTOS')).map(m => ({ g: m.concepto.toUpperCase(), c: null, v: neto(m) }))
+  const fijos = excel ? todos.filter(m => esGrupo(m) && !(calc && m.concepto.toUpperCase() === 'GASTOS')).map(m => ({ g: m.concepto.toUpperCase(), c: null, v: neto(m), r: Number(m.recupero || 0) }))
                       : d.fijos.filter(f => f.mes.startsWith(mes) && Number(f.importe) && grupoDe(f.concepto.toUpperCase()) !== 'GASTOS')
                         .map(f => ({ g: grupoDe(f.concepto.toUpperCase()), c: f.concepto, v: Number(f.importe) }));
   const cuota = !calc || SIN_CUOTA.includes(mes.slice(0,7)) ? 0 : Math.round(alMes(d.fijos, +mes.slice(0,4)) * 100) / 100;
   if (cuota) fijos.push({ g: 'GASTOS', c: null, v: cuota });
-  const movs = todos.filter(m => !esGrupo(m)).sort((a,b) => a.id - b.id);
+  // Sin Excel, la ayuda del alquiler es un movimiento ALQUILER sin cantidad: va en la línea de arriba.
+  const esAyuda = m => !excel && m.concepto.toUpperCase() === 'ALQUILER' && !Number(m.cantidad);
+  todos.filter(esAyuda).forEach(m => fijos.push({ g: 'ALQUILER', c: null, v: neto(m), r: Number(m.recupero || 0) }));
+  const movs = todos.filter(m => !esGrupo(m) && !esAyuda(m)).sort((a,b) => a.id - b.id);
   return { fijos, movs, total: fijos.reduce((a,f) => a + f.v, 0) + movs.reduce((a,m) => a + neto(m), 0) };
 }
 
@@ -551,8 +556,10 @@ function hojaHTML(mes, h, filas){
   const [y, m] = mes.split('-');
   return `<section class="hoja${mes === hoy().slice(0,7) ? ' actual' : ''}" data-mes="${mes}" style="--n:${filas + GRUPOS.length + 1}">
     <h2>${MESES[m-1]} ${y}</h2>
-    <div>${GRUPOS.map(g => { const t = h.fijos.filter(f => f.g === g).reduce((a,f) => a + f.v, 0);
-      return `<div class="fijo${t ? '' : ' cero'}"><div class="fg"><span>${g}</span><b class="n">${eur(t)}</b><i></i><i></i></div></div>`; }).join('')}</div>
+    <div>${GRUPOS.map(g => { const de = h.fijos.filter(f => f.g === g), ayuda = de.reduce((a,f) => a + (f.r || 0), 0);
+      const t = de.reduce((a,f) => a + f.v, 0) + (g === 'ALQUILER' ? ayuda : 0);
+      return `<div class="fijo${t ? '' : ' cero'}"><div class="fg"><span>${g}</span><b class="n">${eur(t)}</b><i></i>${g === 'ALQUILER'
+        ? `<input class="n ayuda" inputmode="decimal" autocomplete="off" aria-label="Ayuda del alquiler" value="${ayuda ? eur(ayuda) : ''}">` : '<i></i>'}</div></div>`; }).join('')}</div>
     <div class="filas">${h.movs.map(filaHTML).join('')}${filaHTML().repeat(filas - h.movs.length)}</div>
     <div class="tot3">
       <div><small>Ingresos</small><input class="ingreso" inputmode="decimal" autocomplete="off" aria-label="Ingreso del mes" placeholder="—"></div>
@@ -664,6 +671,19 @@ async function guardarFila(f, hoja){
   if (f.parentElement.lastElementChild.dataset.id) anadirFila(mes);
   pintarTotales(hoja);
 }
+async function guardarAyuda(inp, hoja){
+  const mes = hoja.dataset.mes, d = await datosAnio(+mes.slice(0,4)), v = numIn(inp.value);
+  const m = d.mov.find(x => x.fecha.startsWith(mes) && x.concepto.toUpperCase() === 'ALQUILER');
+  if (v === undefined){ inp.value = Number(m?.recupero) ? eur(m.recupero) : ''; return toast(MAL); }
+  if (!m && !v) return;
+  const q = m ? sb.from('gastos_mov').update({ recupero: v ?? 0 }).eq('id', m.id)
+              : sb.from('gastos_mov').insert({ concepto: 'ALQUILER', cantidad: 0, recupero: v, fecha: mes + '-01' });
+  const { data, error } = await q.select().single();
+  if (error) return toast('Error: ' + error.message);
+  if (m) Object.assign(m, data); else d.mov.push(data);
+  inp.value = v ? eur(v) : '';
+  pintarTotales(hoja);
+}
 async function guardarIngreso(inp, hoja){
   const mes = hoja.dataset.mes, v = numIn(inp.value);
   if (v === undefined){ toast(MAL); return pintarTotales(hoja); }
@@ -679,6 +699,7 @@ function eventosLienzo(L){
   L.addEventListener('change', e => {
     const t = e.target, hoja = t.closest('.hoja'), f = t.closest('.fila');
     if (t.classList.contains('ingreso')) return guardarIngreso(t, hoja);
+    if (t.classList.contains('ayuda')) return encolar(t, () => guardarAyuda(t, hoja));
     if (t.classList.contains('con')) t.value = t.value.trim().toUpperCase();
     if (t.classList.contains('n')){
       const v = numIn(t.value);
